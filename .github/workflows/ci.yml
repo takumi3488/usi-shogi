@@ -20,6 +20,9 @@ jobs:
           DESTINATION="platform=iOS Simulator,name=$(xcrun simctl list devices available | sed -n 's/^ *\(iPhone[^(]*\) (.*/\1/p' | head -n 1 | sed 's/ *$//')"
           xcodebuild test -workspace UsiShogi.xcworkspace -scheme UsiShogi -destination "$DESTINATION" -skipMacroValidation CODE_SIGNING_ALLOWED=NO
 
+      - name: Build for macOS
+        run: xcodebuild build -workspace UsiShogi.xcworkspace -scheme UsiShogi -destination "platform=macOS" -skipMacroValidation CODE_SIGNING_ALLOWED=NO
+
 
   automerge:
     runs-on: ubuntu-latest
