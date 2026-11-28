@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "command": "swift format format --in-place --recursive UsiShogi UsiShogiPackage/Sources UsiShogiPackage/Tests UsiShogiPackage/Package.swift UsiShogiUITests",
+            "type": "command"
+          }
+        ],
+        "matcher": "Write|Edit|MultiEdit"
+      }
+    ]
+  }
+}
