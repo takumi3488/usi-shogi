@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 900" width="1500" height="900" font-family="Hiragino Sans, Noto Sans JP, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker>
+    <marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#b03030"/></marker>
+  </defs>
+  <rect width="1500" height="900" fill="#fff"/>
+  <text x="34" y="42" font-size="25" font-weight="bold" fill="#222">USI 将棋 GUI: セッション状態機械（usi.qnt）</text>
+  <text x="36" y="70" font-size="14" fill="#555">GUI と 1 engine process。通常探索・ponder・検討を合わせて outstanding search は常に最大 1 件。</text>
+  <g fill="#fbfbfb" stroke="#bbb" stroke-width="1.5">
+    <rect x="25" y="95" width="1450" height="265" rx="18"/>
+    <rect x="25" y="390" width="1450" height="320" rx="18"/>
+    <rect x="25" y="740" width="1450" height="130" rx="18"/>
+  </g>
+  <g font-size="17" font-weight="bold" fill="#222">
+    <text x="48" y="125">① 起動・handshake・設定</text>
+    <text x="48" y="420">② 探索・ponder・検討</text>
+    <text x="48" y="770">③ crash / quit・再起動</text>
+  </g>
+  <g fill="none" stroke="#333" stroke-width="2" marker-end="url(#a)">
+    <path d="M220 235 L290 235"/><path d="M480 235 L550 235"/><path d="M740 235 L810 235"/><path d="M1000 235 L1070 235"/>
+    <path d="M320 190 C320 145 450 145 450 190"/>
+    <path d="M1150 290 C1050 370 540 405 335 490"/>
+    <path d="M1170 290 C1100 380 845 405 740 490"/>
+    <path d="M1195 290 L1195 490"/>
+    <path d="M600 540 L410 540"/>
+    <path d="M300 590 C360 650 470 680 550 680"/>
+    <path d="M700 590 L700 645"/>
+    <path d="M1030 550 C935 610 924 660 850 680"/>
+    <path d="M850 694 C1085 695 1390 687 1410 485 S1402 240 1320 240"/>
+    <path d="M1295 290 C1340 435 1360 625 1240 775"/>
+    <path d="M130 790 C75 700 65 470 105 290" stroke="#387a45"/>
+  </g>
+  <g fill="none" stroke="#b03030" stroke-width="2" stroke-dasharray="7,5" marker-end="url(#r)">
+    <path d="M435 807 L300 807"/>
+  </g>
+  <g stroke-width="2">
+    <rect x="80" y="190" width="140" height="90" rx="14" fill="#eef4ff" stroke="#3060c0"/>
+    <rect x="290" y="190" width="190" height="90" rx="14" fill="#fff6e6" stroke="#c08020"/>
+    <rect x="550" y="190" width="190" height="90" rx="14" fill="#f3ecfb" stroke="#7040a0"/>
+    <rect x="810" y="190" width="190" height="90" rx="14" fill="#fff6e6" stroke="#c08020"/>
+    <rect x="1070" y="190" width="250" height="100" rx="14" fill="#eaf7ea" stroke="#2e8b3e"/>
+    <rect x="180" y="490" width="230" height="100" rx="14" fill="#eaf7ea" stroke="#2e8b3e"/>
+    <rect x="600" y="490" width="230" height="100" rx="14" fill="#f3ecfb" stroke="#7040a0"/>
+    <rect x="1030" y="490" width="230" height="100" rx="14" fill="#eaf7ea" stroke="#2e8b3e"/>
+    <rect x="550" y="645" width="300" height="70" rx="14" fill="#fff6e6" stroke="#c08020"/>
+    <rect x="70" y="775" width="230" height="65" rx="14" fill="#fdecec" stroke="#b03030"/>
+    <rect x="1120" y="775" width="230" height="65" rx="14" fill="#eee" stroke="#777"/>
+    <rect x="435" y="775" width="365" height="65" rx="14" fill="#f8eeee" stroke="#b03030"/>
+  </g>
+  <g text-anchor="middle" fill="#222">
+    <text x="150" y="225" font-size="17" font-weight="bold">NotStarted</text><text x="150" y="250" font-size="13">process 起動前</text>
+    <text x="385" y="225" font-size="17" font-weight="bold">WaitUsiOk</text><text x="385" y="250" font-size="13">id / option* を受信</text><text x="385" y="269" font-size="13">usiok 待ち</text>
+    <text x="645" y="225" font-size="17" font-weight="bold">Configuring</text><text x="645" y="250" font-size="13">setoption 可</text><text x="645" y="269" font-size="13">isready を送る</text>
+    <text x="905" y="225" font-size="17" font-weight="bold">WaitReadyOk</text><text x="905" y="250" font-size="13">readyok 待ち</text>
+    <text x="1195" y="225" font-size="18" font-weight="bold">Ready</text><text x="1195" y="250" font-size="13">idle: usinewgame / gameover</text><text x="1195" y="272" font-size="13">setoption / position + go</text>
+    <text x="295" y="525" font-size="18" font-weight="bold">Thinking</text><text x="295" y="550" font-size="13">go（通常）・info*</text><text x="295" y="572" font-size="12">bestmove → Ready（適用）</text>
+    <text x="715" y="525" font-size="18" font-weight="bold">Pondering</text><text x="715" y="550" font-size="13">go ponder・info*</text><text x="715" y="572" font-size="12">先に来た bestmove は無視</text>
+    <text x="1145" y="525" font-size="18" font-weight="bold">Analyzing</text><text x="1145" y="550" font-size="13">go infinite・info*</text><text x="1145" y="572" font-size="12">stop 前の bestmove は無視</text>
+    <text x="700" y="675" font-size="17" font-weight="bold">Stopping</text><text x="700" y="699" font-size="13">stop 後に bestmove を待つ → Ready</text>
+    <text x="185" y="802" font-size="17" font-weight="bold">Crashed</text><text x="185" y="824" font-size="13">crash / EOF</text>
+    <text x="1235" y="802" font-size="17" font-weight="bold">Quit</text><text x="1235" y="824" font-size="13">quit 後は terminal</text>
+    <text x="617" y="802" font-size="16" font-weight="bold">任意の起動後状態から crash / EOF</text>
+  </g>
+  <g font-size="13" fill="#222">
+    <text x="245" y="220">usi</text><text x="505" y="220">usiok</text><text x="765" y="220">isready</text><text x="1020" y="220">readyok</text>
+    <text x="380" y="150" text-anchor="middle">id / option*（0〜2件）</text>
+    <text x="830" y="362" text-anchor="middle">position + go</text><text x="1000" y="412" text-anchor="middle">go ponder</text><text x="1253" y="405" text-anchor="middle">go infinite</text>
+    <text x="505" y="530" text-anchor="middle">ponderhit</text><text x="350" y="645" text-anchor="middle">stop</text>
+    <text x="680" y="615" text-anchor="end">予想外れ：stop</text><text x="956" y="643" text-anchor="middle">局面変更 / stop</text>
+    <text x="1296" y="740" text-anchor="middle">quit</text><text x="95" y="610" fill="#387a45">restart</text>
+    <text x="48" y="860" fill="#444">安全条件: readyok 前に position/go なし ・探索は最大 1 件・setoption は探索中に送らない・Crashed / Quit 後は GUI message なし。</text>
+    <text x="48" y="882" fill="#444">ponder miss / 検討の局面変更は stop → bestmove 破棄 → 新 position + go。info の positionId が現局面と一致する場合だけ表示。</text>
+  </g>
+</svg>

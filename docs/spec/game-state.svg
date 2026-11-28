@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 900" width="1500" height="900" font-family="Hiragino Sans, Noto Sans JP, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker>
+    <marker id="o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#c08020"/></marker>
+  </defs>
+  <rect width="1500" height="900" fill="#fff"/>
+  <text x="34" y="42" font-size="25" font-weight="bold" fill="#222">将棋 GUI: 対局・時計・検討状態（usi.qnt）</text>
+  <text x="36" y="70" font-size="14" fill="#555">positionId は局面の版番号。engine 着手は current positionId と一致した accepted bestmove だけを盤面に適用。</text>
+  <g fill="#fbfbfb" stroke="#bbb" stroke-width="1.5">
+    <rect x="25" y="95" width="930" height="360" rx="18"/>
+    <rect x="985" y="95" width="490" height="360" rx="18"/>
+    <rect x="25" y="485" width="1450" height="385" rx="18"/>
+  </g>
+  <g font-size="17" font-weight="bold" fill="#222">
+    <text x="48" y="125">① 対局（Setup → Playing → Ended）</text>
+    <text x="1008" y="125">② 持ち時間・秒読み</text>
+    <text x="48" y="515">③ 検討（go infinite）と局面更新</text>
+  </g>
+  <g fill="none" stroke="#333" stroke-width="2" marker-end="url(#a)">
+    <path d="M245 265 L385 265"/>
+    <path d="M430 220 C405 155 520 155 500 220"/>
+    <path d="M540 315 C590 375 710 375 760 315"/>
+    <path d="M1150 225 L1150 275"/>
+    <path d="M1150 335 L1150 380"/>
+    <path d="M250 675 L390 675"/>
+    <path d="M570 675 L710 675"/>
+    <path d="M900 675 L1040 675"/>
+    <path d="M1040 720 C950 780 650 780 570 720"/>
+  </g>
+  <g fill="none" stroke="#c08020" stroke-width="2" stroke-dasharray="6,5" marker-end="url(#o)">
+    <path d="M555 625 C720 555 1120 555 1320 630"/>
+  </g>
+  <g stroke-width="2">
+    <rect x="75" y="220" width="170" height="90" rx="15" fill="#eef4ff" stroke="#3060c0"/>
+    <rect x="385" y="220" width="185" height="90" rx="15" fill="#eaf7ea" stroke="#2e8b3e"/>
+    <rect x="760" y="220" width="175" height="90" rx="15" fill="#fdecec" stroke="#b03030"/>
+    <rect x="1030" y="165" width="240" height="90" rx="15" fill="#fff6e6" stroke="#c08020"/>
+    <rect x="1030" y="275" width="240" height="60" rx="15" fill="#fff6e6" stroke="#c08020"/>
+    <rect x="1030" y="380" width="240" height="55" rx="14" fill="#fdecec" stroke="#b03030"/>
+    <rect x="75" y="625" width="175" height="100" rx="15" fill="#eef4ff" stroke="#3060c0"/>
+    <rect x="390" y="625" width="180" height="100" rx="15" fill="#eaf7ea" stroke="#2e8b3e"/>
+    <rect x="710" y="625" width="190" height="100" rx="15" fill="#f3ecfb" stroke="#7040a0"/>
+    <rect x="1040" y="625" width="190" height="100" rx="15" fill="#fff6e6" stroke="#c08020"/>
+    <rect x="1320" y="625" width="125" height="120" rx="15" fill="#eaf7ea" stroke="#2e8b3e"/>
+  </g>
+  <g text-anchor="middle" fill="#222">
+    <text x="160" y="253" font-size="18" font-weight="bold">Setup</text><text x="160" y="278" font-size="13">先手/後手・人間/engine</text><text x="160" y="298" font-size="12">開始 side を設定</text>
+    <text x="477" y="253" font-size="18" font-weight="bold">Playing</text><text x="477" y="278" font-size="13">side to move: sente / gote</text><text x="477" y="298" font-size="12">各側は Human または Engine</text>
+    <text x="847" y="253" font-size="18" font-weight="bold">Ended</text><text x="847" y="278" font-size="13">result を固定</text><text x="847" y="294" font-size="11">resign / timeout / mate / win</text><text x="847" y="307" font-size="10">userAbort / engine crash</text>
+    <text x="1150" y="197" font-size="17" font-weight="bold">主時間</text><text x="1150" y="221" font-size="13">有限 tick: 1 → 0</text><text x="1150" y="243" font-size="12">0 の後、秒読みへ</text>
+    <text x="1150" y="301" font-size="16" font-weight="bold">秒読み</text><text x="1150" y="323" font-size="13">2 → 1 → 0（各着手で reset）</text>
+    <text x="1150" y="403" font-size="16" font-weight="bold">時間切れ</text><text x="1150" y="423" font-size="12">秒読み最終 tick で敗北・探索停止</text>
+    <text x="162" y="660" font-size="17" font-weight="bold">局面を選ぶ</text><text x="162" y="685" font-size="13">positionId 更新</text><text x="162" y="707" font-size="12">検討を開始</text>
+    <text x="480" y="660" font-size="17" font-weight="bold">Analyzing</text><text x="480" y="685" font-size="13">go infinite / info*</text><text x="480" y="707" font-size="12">info に positionId を付与</text>
+    <text x="805" y="660" font-size="17" font-weight="bold">Stopping</text><text x="805" y="685" font-size="13">stop 後 bestmove 待ち</text><text x="805" y="707" font-size="12">旧 bestmove を破棄</text>
+    <text x="1135" y="660" font-size="16" font-weight="bold">新 position + go</text><text x="1135" y="685" font-size="13">破棄完了後に再探索</text><text x="1135" y="707" font-size="12">新しい positionId</text>
+    <text x="1382" y="664" font-size="15" font-weight="bold">PV / eval</text><text x="1382" y="689" font-size="12">現 positionId</text><text x="1382" y="709" font-size="12">一致時だけ表示</text><text x="1382" y="730" font-size="11">変更時は消去</text>
+  </g>
+  <g font-size="13" fill="#222">
+    <text x="295" y="255">startGame</text>
+    <text x="465" y="145" text-anchor="middle">人間着手 / accepted bestmove・side 切替</text>
+    <text x="650" y="395" text-anchor="middle">resign / win / checkmate / timeout</text>
+    <text x="650" y="415" text-anchor="middle">engine crash → abort / userAbort</text>
+    <text x="1180" y="267">主時間 0</text><text x="1180" y="364">byoyomi exhausted</text>
+    <text x="320" y="660" text-anchor="middle">go infinite</text>
+    <text x="640" y="660" text-anchor="middle">局面変更で stop</text>
+    <text x="970" y="660" text-anchor="middle">bestmove 破棄</text>
+    <text x="805" y="791" text-anchor="middle">新局面を go infinite で検討</text>
+    <text x="55" y="810" fill="#444">accepted bestmove が探索対象の現 positionId と一致するときだけ盤面に適用し、positionId / ply を進める。</text>
+    <text x="55" y="838" fill="#444">主時間 0 の後、秒読みを使い切ると TimeoutSente / TimeoutGote。着手のたびにその側の秒読みを 2 tick に戻す。</text>
+    <text x="55" y="857" fill="#444">検討を止めるだけなら、bestmove を破棄して Ready で待機。</text>
+  </g>
+</svg>

@@ -1,6 +1,8 @@
-# UsiShogi - iOS App
+# USI将棋 (UsiShogi)
 
-A modern iOS application using a **workspace + SPM package** architecture for clean separation between app shell and feature code.
+USI engine GUI for Mac, iPhone and iPad. Mac launches a local USI engine via `Process`; iPhone and iPad connect to a home JSON API over WSS. Spec, Quint model and state diagrams: [`docs/spec/`](docs/spec/phase1.md).
+
+The project uses a **workspace + SPM package** architecture for clean separation between app shell and feature code.
 
 ## AI Assistant Rules Files
 
