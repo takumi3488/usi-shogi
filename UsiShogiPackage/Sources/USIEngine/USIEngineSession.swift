@@ -7,7 +7,7 @@ public enum USIEngineEvent: Sendable, Equatable {
   case engineAuthor(String)
   case option(USIOption)
   case info(searchId: Int, positionId: Int, USIInfo)
-  case bestMove(searchId: Int, positionId: Int, USIBestMove, accepted: Bool)
+  case bestMove(searchId: Int, positionId: Int, USIBestMove, ponder: String?, accepted: Bool)
   case diagnostic(String)
   case terminated(Int32)
 }
@@ -153,9 +153,10 @@ public actor USIEngineSession {
     case .option(let value): continuation.yield(.option(value))
     case .info(let searchId, let positionId, let info):
       continuation.yield(.info(searchId: searchId, positionId: positionId, info))
-    case .bestMove(let searchId, let positionId, let move, let accepted):
+    case .bestMove(let searchId, let positionId, let move, let ponder, let accepted):
       continuation.yield(
-        .bestMove(searchId: searchId, positionId: positionId, move, accepted: accepted))
+        .bestMove(
+          searchId: searchId, positionId: positionId, move, ponder: ponder, accepted: accepted))
     case .diagnostic(let value): continuation.yield(.diagnostic(value))
     }
   }

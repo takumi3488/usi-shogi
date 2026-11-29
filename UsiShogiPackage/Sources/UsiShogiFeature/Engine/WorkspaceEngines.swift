@@ -1,0 +1,136 @@
+import Foundation
+import Observation
+import USIEngine
+
+@MainActor @Observable
+final class WorkspaceEngines {
+  #if os(macOS)
+    var useRemote = false
+    private(set) var localProfiles: [EngineProfile] = []
+    var localProfileID: UUID?
+  #else
+    let useRemote = true
+  #endif
+
+  var remoteAddress: String
+  var tokenDraft = ""
+  private(set) var remoteProfiles: [RemoteEngineProfile] = []
+  var remoteProfileID: String?
+  private(set) var isLoading = false
+  private(set) var message: String?
+
+  private let tokenStore = KeychainRemoteTokenStore()
+  private let defaults: UserDefaults
+  private static let addressKey = "remote-engine-address"
+  private static let profileKey = "remote-engine-profile"
+
+  init(defaults: UserDefaults = .standard) {
+    self.defaults = defaults
+    remoteAddress = defaults.string(forKey: Self.addressKey) ?? ""
+    remoteProfileID = defaults.string(forKey: Self.profileKey)
+  }
+
+  func reloadLocalProfiles() {
+    #if os(macOS)
+      do {
+        localProfiles = try EngineProfileStore().load()
+        if !localProfiles.contains(where: { $0.id == localProfileID }) {
+          localProfileID = localProfiles.first?.id
+        }
+      } catch {
+        message = "Mac のエンジン設定を開けません。"
+      }
+    #endif
+  }
+
+  func listRemoteProfiles() async {
+    guard !isLoading else { return }
+    isLoading = true
+    defer { isLoading = false }
+    message = nil
+    do {
+      let address = try endpoint()
+      let token = try credential(for: address)
+      let profiles = try await RemoteEngineDirectory().listEngines(baseURL: address, token: token)
+      guard try endpoint() == address else { return }
+      try tokenStore.save(token, for: address.absoluteString)
+      tokenDraft = ""
+      remoteProfiles = profiles
+      if !profiles.contains(where: { $0.id == remoteProfileID }) {
+        remoteProfileID = profiles.first?.id
+      }
+      defaults.set(address.absoluteString, forKey: Self.addressKey)
+      if profiles.isEmpty { message = "サーバーにエンジンがありません。" }
+    } catch {
+      remoteProfiles = []
+      message = error.localizedDescription
+    }
+  }
+
+  func makeClient(forAnalysis: Bool) async throws -> (client: any EngineClient, multiPV: Int?) {
+    #if os(macOS)
+      if !useRemote {
+        guard let profile = localProfiles.first(where: { $0.id == localProfileID }) else {
+          throw ConfigurationError.noProfile
+        }
+        let executable = URL(fileURLWithPath: profile.executablePath)
+        let client = try LocalEngineClient.launch(
+          executableURL: executable, currentDirectoryURL: executable.deletingLastPathComponent())
+        await client.setOptions(profile.optionValues)
+        let multiPV = forAnalysis && profile.optionValues["MultiPV"] == nil ? 3 : nil
+        return (client, multiPV)
+      }
+    #endif
+    let address = try endpoint()
+    let token = try credential(for: address)
+    let profile: RemoteEngineProfile
+    if let selected = remoteProfiles.first(where: {
+      $0.id == remoteProfileID && $0.baseURL == address
+    }) {
+      profile = selected
+    } else if defaults.string(forKey: Self.addressKey) == address.absoluteString,
+      let id = remoteProfileID, !id.isEmpty
+    {
+      profile = RemoteEngineProfile(profileID: id, displayName: id, baseURL: address)
+    } else {
+      throw ConfigurationError.noProfile
+    }
+    let client = try RemoteEngineClient.connect(profile: profile, token: token)
+    defaults.set(profile.id, forKey: Self.profileKey)
+    return (client, forAnalysis ? 3 : nil)
+  }
+
+  private func endpoint() throws -> URL {
+    let input = remoteAddress.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard var url = URLComponents(string: input), let host = url.host, !host.isEmpty,
+      let scheme = url.scheme?.lowercased(), ["https", "wss"].contains(scheme),
+      url.user == nil, url.password == nil, url.query == nil, url.fragment == nil
+    else { throw ConfigurationError.invalidAddress }
+    url.scheme = "https"
+    url.host = host.lowercased()
+    if url.path == "/" { url.path = "" }
+    guard let address = url.url else { throw ConfigurationError.invalidAddress }
+    return address
+  }
+
+  private func credential(for address: URL) throws -> String {
+    let draft = tokenDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+    if !draft.isEmpty { return draft }
+    guard let token = try tokenStore.token(for: address.absoluteString), !token.isEmpty else {
+      throw ConfigurationError.noToken
+    }
+    return token
+  }
+
+  private enum ConfigurationError: LocalizedError {
+    case invalidAddress, noProfile, noToken
+
+    var errorDescription: String? {
+      switch self {
+      case .invalidAddress: "https:// または wss:// の自宅 API の URL を入力してください。"
+      case .noProfile: "エンジンプロファイルを選んでください。"
+      case .noToken: "自宅 API のトークンを入力してください。"
+      }
+    }
+  }
+}

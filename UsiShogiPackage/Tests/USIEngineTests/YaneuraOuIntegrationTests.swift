@@ -18,7 +18,7 @@
     )
     let recorder = EngineTranscriptReader(events: transport.events)
     let evidence = URL(
-      fileURLWithPath: "/Users/admin/orca/evidence/usi-shogi/feat-mac-usi-engine/usi-log.txt")
+      fileURLWithPath: "/Users/admin/orca/evidence/usi-shogi/feat-engine-local/usi-log.txt")
     try FileManager.default.createDirectory(
       at: evidence.deletingLastPathComponent(), withIntermediateDirectories: true
     )
