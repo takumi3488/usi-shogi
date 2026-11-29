@@ -16,16 +16,20 @@ let package = Package(
       name: "ShogiCore",
       targets: ["ShogiCore"]
     ),
+    .library(name: "USIEngine", targets: ["USIEngine"]),
   ],
   targets: [
-    // Targets are the basic building blocks of a package, defining a module or a test suite.
-    // Targets can depend on other targets in this package and products from dependencies.
+    .target(name: "USIEngine"),
     .target(
       name: "ShogiCore"
     ),
     .target(
       name: "UsiShogiFeature",
-      dependencies: ["ShogiCore"]
+      dependencies: ["ShogiCore", "USIEngine"]
+    ),
+    .testTarget(
+      name: "USIEngineTests",
+      dependencies: ["USIEngine"]
     ),
     .testTarget(
       name: "ShogiCoreTests",
@@ -33,9 +37,7 @@ let package = Package(
     ),
     .testTarget(
       name: "UsiShogiFeatureTests",
-      dependencies: [
-        "UsiShogiFeature"
-      ]
+      dependencies: ["UsiShogiFeature"]
     ),
   ],
   swiftLanguageModes: [.v6]
