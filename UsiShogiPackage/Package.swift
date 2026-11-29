@@ -7,25 +7,16 @@ let package = Package(
   name: "UsiShogiFeature",
   platforms: [.iOS(.v18), .macOS(.v15)],
   products: [
-    // Products define the executables and libraries a package produces, making them visible to other packages.
-    .library(
-      name: "UsiShogiFeature",
-      targets: ["UsiShogiFeature"]
-    ),
-    .library(
-      name: "ShogiCore",
-      targets: ["ShogiCore"]
-    ),
+    .library(name: "UsiShogiFeature", targets: ["UsiShogiFeature"]),
+    .library(name: "ShogiCore", targets: ["ShogiCore"]),
+    .library(name: "USIEngine", targets: ["USIEngine"]),
   ],
   targets: [
-    // Targets are the basic building blocks of a package, defining a module or a test suite.
-    // Targets can depend on other targets in this package and products from dependencies.
-    .target(
-      name: "ShogiCore"
-    ),
+    .target(name: "ShogiCore"),
+    .target(name: "USIEngine"),
     .target(
       name: "UsiShogiFeature",
-      dependencies: ["ShogiCore"]
+      dependencies: ["ShogiCore", "USIEngine"]
     ),
     .testTarget(
       name: "ShogiCoreTests",
@@ -33,10 +24,12 @@ let package = Package(
       resources: [.copy("Fixtures")]
     ),
     .testTarget(
+      name: "USIEngineTests",
+      dependencies: ["USIEngine"]
+    ),
+    .testTarget(
       name: "UsiShogiFeatureTests",
-      dependencies: [
-        "UsiShogiFeature"
-      ]
+      dependencies: ["UsiShogiFeature"]
     ),
   ],
   swiftLanguageModes: [.v6]
