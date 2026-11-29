@@ -15,7 +15,13 @@ CURRENT_PROJECT_VERSION = 1
 // ==========================================
 // Platform Configuration
 // ==========================================
+// Native iPhone, iPad and Mac (not Mac Catalyst, not "Designed for iPad")
+SDKROOT = auto
+SUPPORTED_PLATFORMS = iphoneos iphonesimulator macosx
+SUPPORTS_MACCATALYST = NO
+SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO
 IPHONEOS_DEPLOYMENT_TARGET = 18.4
+MACOSX_DEPLOYMENT_TARGET = 15.4
 
 // (1 == iPhone, 2 == iPad)
 TARGETED_DEVICE_FAMILY = 1,2 
