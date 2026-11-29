@@ -58,3 +58,22 @@ public enum EngineClientEvent: Sendable, Equatable {
   /// The connection or engine is gone; a new client is needed to continue.
   case closed(reason: String)
 }
+
+/// One analysis candidate (MultiPV line) for display. `score` is already from sente's view.
+public struct AnalysisCandidate: Sendable, Equatable, Identifiable {
+  public var id: Int { multipv }
+  public let multipv: Int
+  public let score: USIScore?
+  public let depth: Int?
+  public let nodes: Int64?
+  /// Principal variation in USI notation, starting from the analyzed position.
+  public let pv: [String]
+
+  public init(multipv: Int, score: USIScore?, depth: Int?, nodes: Int64?, pv: [String]) {
+    self.multipv = multipv
+    self.score = score
+    self.depth = depth
+    self.nodes = nodes
+    self.pv = pv
+  }
+}
