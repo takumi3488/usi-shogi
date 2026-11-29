@@ -1,0 +1,14 @@
+{
+  "appTarget" : "UsiShogi",
+  "device" : "iphone",
+  "kitDir" : "UsiShogi\/Simless",
+  "packages" : [
+    "UsiShogiPackage"
+  ],
+  "project" : "UsiShogi.xcodeproj",
+  "scheme" : "UsiShogiSimless",
+  "sourceDirs" : [
+    "UsiShogi"
+  ],
+  "testTarget" : ""
+}

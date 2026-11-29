@@ -33,10 +33,12 @@ import USIEngine
     info.notices.contains {
       if case .info(searchId: 1, positionId: 0, _) = $0 { true } else { false }
     })
-  let best = core.handle(.engineMessage(.bestMove(.move("7g7f"), ponder: nil)))
+  let best = core.handle(.engineMessage(.bestMove(.move("7g7f"), ponder: "3c3d")))
   #expect(
     best.notices.contains {
-      if case .bestMove(searchId: 1, positionId: 0, .move("7g7f"), accepted: true) = $0 {
+      if case .bestMove(
+        searchId: 1, positionId: 0, .move("7g7f"), ponder: "3c3d", accepted: true
+      ) = $0 {
         true
       } else {
         false
@@ -72,7 +74,11 @@ import USIEngine
   let best = core.handle(.engineMessage(.bestMove(.move("2g2f"), ponder: nil)))
   #expect(
     best.notices.contains {
-      if case .bestMove(searchId: 2, positionId: 2, _, accepted: true) = $0 { true } else { false }
+      if case .bestMove(searchId: 2, positionId: 2, _, ponder: _, accepted: true) = $0 {
+        true
+      } else {
+        false
+      }
     })
   #expect(core.state.session == .ready)
   #expect(core.state.acceptedBestmoves == 2)
@@ -222,7 +228,11 @@ import USIEngine
   let best = core.handle(.engineMessage(.bestMove(.move("7g7f"), ponder: nil)))
   #expect(
     best.notices.contains {
-      if case .bestMove(searchId: 1, positionId: 0, _, accepted: false) = $0 { true } else { false }
+      if case .bestMove(searchId: 1, positionId: 0, _, ponder: _, accepted: false) = $0 {
+        true
+      } else {
+        false
+      }
     })
   #expect(core.state.session == .ready)
   #expect(core.state.game == .ended)
@@ -232,6 +242,25 @@ import USIEngine
   #expect(lines(core.handle(.sendGameover)) == ["gameover lose"])
   #expect(!core.state.gameoverPending)
   #expect(!core.state.readyAcknowledged)
+  #expect(core.combinedInvariant)
+}
+@Test func newGameAfterGameoverResetsCoreGameState() {
+  var core = playingEngineCore()
+  _ = core.handle(.clockTick)
+  _ = core.handle(.clockTick)
+  _ = core.handle(.search(request(.normal, positionId: 0, side: .sente)))
+  _ = core.handle(.engineMessage(.bestMove(.resign, ponder: nil)))
+  #expect(core.state.game == .ended)
+  _ = core.handle(.sendGameover)
+  _ = core.handle(.prepare(options: [:]))
+  _ = core.handle(.engineMessage(.readyOK))
+  #expect(lines(core.handle(.newGame)) == ["usinewgame"])
+  #expect(core.state.game == .setup)
+  #expect(core.state.gameResult == .none)
+  #expect(core.state.ply == 0)
+  #expect(core.state.positionId == 0)
+  #expect(core.state.senteMain == 1)
+  #expect(core.state.senteByoyomi == 2)
   #expect(core.combinedInvariant)
 }
 

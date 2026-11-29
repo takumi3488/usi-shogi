@@ -106,7 +106,7 @@ public enum USISessionNotice: Sendable, Equatable {
   case engineAuthor(String)
   case option(USIOption)
   case info(searchId: Int, positionId: Int, USIInfo)
-  case bestMove(searchId: Int, positionId: Int, USIBestMove, accepted: Bool)
+  case bestMove(searchId: Int, positionId: Int, USIBestMove, ponder: String?, accepted: Bool)
   case diagnostic(String)
 }
 
@@ -196,6 +196,20 @@ public struct USISessionCore: Sendable {
         state.game != .playing, !state.gameoverPending
       else { return ignored("new game requires ready engine") }
       state.prepared = true
+      state.game = .setup
+      state.gameResult = .none
+      state.sentePlayer = .human
+      state.gotePlayer = .engine
+      state.side = .sente
+      state.ply = 0
+      state.positionId = 0
+      state.senteMain = 1
+      state.goteMain = 1
+      state.senteByoyomi = 2
+      state.goteByoyomi = 2
+      state.ponderOffered = false
+      state.displayedInfo = false
+      state.restartRequest = nil
       return .init(commands: [.newGame])
 
     case .startGame(let sente, let gote, let first):
@@ -419,7 +433,10 @@ public struct USISessionCore: Sendable {
       }
       return .init(
         commands: commands,
-        notices: [.bestMove(searchId: searchId, positionId: positionId, move, accepted: false)]
+        notices: [
+          .bestMove(
+            searchId: searchId, positionId: positionId, move, ponder: ponder, accepted: false)
+        ]
       )
     }
 
@@ -447,7 +464,7 @@ public struct USISessionCore: Sendable {
     clearSearch()
     state.session = .ready
     return .init(notices: [
-      .bestMove(searchId: searchId, positionId: positionId, move, accepted: true)
+      .bestMove(searchId: searchId, positionId: positionId, move, ponder: ponder, accepted: true)
     ])
   }
 

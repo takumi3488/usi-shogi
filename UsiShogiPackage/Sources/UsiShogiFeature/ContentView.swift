@@ -1,19 +1,93 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
+@MainActor
 public struct ContentView: View {
-  public var body: some View {
-    NavigationStack {
-      VStack(spacing: 16) {
-        Text("Hello, World!")
-        #if os(macOS)
-          NavigationLink("エンジン") {
-            EngineSettingsView()
-          }
-        #endif
-      }
-      .padding()
-    }
+  @State private var model: ShogiSessionModel
+  @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+  @State private var compactPanel = WorkspacePanel.steps
+  @State private var isExporting = false
+  @State private var exportDocument = TextExportDocument(text: "")
+  @State private var exportFilename = "棋譜.csa"
+
+  public init(model: ShogiSessionModel = ShogiSessionModel()) {
+    _model = State(initialValue: model)
   }
 
-  public init() {}
+  public var body: some View {
+    Group {
+      #if os(macOS)
+        NavigationSplitView {
+          RecordShelfView(model: model)
+        } content: {
+          VStack(spacing: 8) {
+            StatusBannerView(statusText: model.statusText, clear: model.clearStatus)
+            WorkspaceActionBar(model: model, compact: false, exportCSA: beginCSAExport)
+            BoardWorkspaceColumn(model: model)
+          }
+          .padding(12)
+          .navigationTitle("将棋")
+          .accessibilityIdentifier("board-column")
+        } detail: {
+          RecordInspectorView(model: model, exportCSA: beginCSAExport)
+            .navigationTitle("棋譜と検討")
+        }
+        .navigationSplitViewStyle(.balanced)
+      #else
+        GeometryReader { geometry in
+          if horizontalSizeClass == .regular && geometry.size.width >= 950 {
+            WideWorkspaceView(model: model, exportCSA: beginCSAExport)
+          } else {
+            CompactWorkspaceView(
+              model: model, selectedPanel: $compactPanel, exportCSA: beginCSAExport)
+          }
+        }
+      #endif
+    }
+    .fileImporter(
+      isPresented: $model.isImporterPresented,
+      allowedContentTypes: [.item],
+      allowsMultipleSelection: true
+    ) { result in
+      switch result {
+      case .success(let urls): model.openURLs(urls)
+      case .failure(let error): model.statusText = "棋譜を開けません: \(error.localizedDescription)"
+      }
+    }
+    .fileExporter(
+      isPresented: $isExporting,
+      document: exportDocument,
+      contentType: .plainText,
+      defaultFilename: exportFilename
+    ) { result in
+      switch result {
+      case .success(let url): model.statusText = "\(url.lastPathComponent) に出力しました"
+      case .failure(let error): model.statusText = "ファイルを出力できません: \(error.localizedDescription)"
+      }
+    }
+    .onOpenURL { model.openURL($0) }
+    .onChange(of: model.liveGameNode) { _, _ in model.syncLiveRecord() }
+    .task(id: model.analysisTarget) {
+      if let target = model.analysisTarget { await model.analyze(target) }
+    }
+    .dropDestination(for: URL.self) { urls, _ in
+      model.openURLs(urls)
+      return !urls.isEmpty
+    }
+    #if os(macOS)
+      .focusedSceneValue(\.shogiSessionModel, model)
+    #endif
+  }
+
+  private var exportBaseName: String {
+    let name = model.activeRecordName
+    guard let separator = name.lastIndex(of: ".") else { return name }
+    return String(name[..<separator])
+  }
+
+  private func beginCSAExport() {
+    exportFilename = "\(exportBaseName).csa"
+    exportDocument = TextExportDocument(text: model.exportCSA())
+    isExporting = true
+  }
 }
