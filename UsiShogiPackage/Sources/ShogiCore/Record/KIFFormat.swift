@@ -130,7 +130,8 @@ public enum KIFFormat {
       if value == "なし" || value.isEmpty { return hand }
       for token in value.split(whereSeparator: { $0 == "　" || $0 == " " }) {
         guard let kind = Notation.boardKind(token.first!), kind.isHandPiece,
-          let count = Notation.parseKanjiNumber(token.dropFirst()), count > 0
+          let count = Notation.parseKanjiNumber(token.dropFirst()),
+          (1...18).contains(count), hand.count(of: kind) <= 18 - count
         else {
           throw RecordParseError(line: lineNumber, reason: .invalidHand)
         }
@@ -196,7 +197,10 @@ public enum KIFFormat {
       if let open = body.lastIndex(of: "("), body.hasSuffix(")") || body.hasSuffix(")+") {
         let inside = body[body.index(after: open)...].prefix { $0 != ")" }
         if inside.contains("/") {
-          timeSpent = parseTime(inside.split(separator: "/").first ?? "")
+          guard let spent = parseTime(inside.prefix { $0 != "/" }) else {
+            throw RecordParseError(line: lineNumber, reason: .invalidMoveText(body))
+          }
+          timeSpent = spent
           body = String(body[..<open]).trimmingCharacters(in: .whitespaces)
         }
       }
@@ -214,7 +218,9 @@ public enum KIFFormat {
 
     func parseTime(_ text: Substring) -> Int? {
       let parts = text.trimmingCharacters(in: .whitespaces).split(separator: ":")
-      guard parts.count == 2, let minutes = Int(parts[0]), let seconds = Int(parts[1]) else {
+      guard parts.count == 2, let minutes = Int(parts[0]), let seconds = Int(parts[1]),
+        minutes >= 0, (0..<60).contains(seconds), minutes <= (Int.max - seconds) / 60
+      else {
         return nil
       }
       return minutes * 60 + seconds
@@ -255,14 +261,13 @@ public enum KIFFormat {
         explicitDrop = true
         rest = rest.dropFirst()
       }
-      if rest.hasPrefix("("), rest.count >= 4,
+      if rest.hasPrefix("("), rest.hasSuffix(")"), rest.count == 4,
         let file = rest.dropFirst().first?.wholeNumberValue,
-        let rank = rest.dropFirst(2).first?.wholeNumberValue, !explicitDrop
+        let rank = rest.dropFirst(2).first?.wholeNumberValue, !explicitDrop,
+        (1...9).contains(file), (1...9).contains(rank)
       {
         let from = Square(file: file, rank: rank)
-        guard (1...9).contains(file), (1...9).contains(rank),
-          record[current].position.piece(at: from)?.kind == kind
-        else { throw invalid }
+        guard record[current].position.piece(at: from)?.kind == kind else { throw invalid }
         return .move(.normal(from: from, to: destination, promote: promote))
       }
       guard rest.isEmpty, kind.isHandPiece, !promote else { throw invalid }
@@ -343,8 +348,12 @@ public enum KIFFormat {
     }
     let width = text.reduce(0) { $0 + ($1.isASCII ? 1 : 2) }
     text += String(repeating: " ", count: max(1, 14 - width))
-    let total = record.path(to: id).filter { record[$0].ply % 2 == node.ply % 2 }
-      .reduce(0) { $0 + (record[$1].timeSpent ?? 0) }
+    let total = record.path(to: id).reduce(0) { total, ancestor in
+      guard record[ancestor].ply % 2 == node.ply % 2,
+        let elapsed = record[ancestor].timeSpent, elapsed >= 0
+      else { return total }
+      return total + min(elapsed, Int.max - total)
+    }
     let time =
       "(\(pad(spent / 60, 2, " ")):\(pad(spent % 60, 2, "0"))/"
       + "\(pad(total / 3600, 2, "0")):\(pad(total / 60 % 60, 2, "0")):\(pad(total % 60, 2, "0")))"

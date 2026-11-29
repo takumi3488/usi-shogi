@@ -311,4 +311,27 @@ struct RecordFormatTests {
     }
     #expect(record.nodes.count == before)
   }
+
+  @Test func invalidCoordinatesAndTimesReportErrorsWithoutCrashing() throws {
+    for move in ["７六歩(07)", "７六歩(77) (\(Int.max):20/00:00:00)"] {
+      #expect(throws: RecordParseError(line: 2, reason: .invalidMoveText(move))) {
+        try KIFFormat.parse("手数----指手---------消費時間--\n1 \(move)")
+      }
+    }
+    #expect(throws: RecordParseError(line: 2, reason: .invalidBoard)) {
+      try CSAFormat.parse("V2.2\nPI08HI\n-")
+    }
+    #expect(throws: RecordParseError(line: 5, reason: .invalidMoveText("Tnan"))) {
+      try CSAFormat.parse("V3.0\nPI\n+\n+7776FU\nTnan")
+    }
+    #expect(throws: RecordParseError(line: 4, reason: .invalidMoveText("-7776FU"))) {
+      try CSAFormat.parse("V2.2\nPI\n+\n-7776FU")
+    }
+  }
+
+  @Test func csaRoundTripKeepsFractionalTimes() throws {
+    let source = "'CSA encoding=UTF-8\nV3.0\nN+先手\nPI\n+\n+7776FU\nT15.123\n"
+    let exported = try CSAFormat.write(RecordText.parse(Data(source.utf8)))
+    #expect(exported == source)
+  }
 }

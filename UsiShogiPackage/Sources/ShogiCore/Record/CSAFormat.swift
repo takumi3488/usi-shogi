@@ -124,11 +124,16 @@ public enum CSAFormat {
       case "+", "-":
         start(sideToMove: head == "+" ? .sente : .gote)
         guard statement.count > 1 else { return }
+        guard record![current].position.sideToMove == (head == "+" ? .sente : .gote) else {
+          throw invalid
+        }
         let move = try parseMove(statement, invalid: invalid)
         try append(.move(move), text: statement, lineNumber: lineNumber)
       case "T":
-        guard record != nil, let seconds = Double(statement.dropFirst()) else { throw invalid }
-        record!.setTimeSpent(Int(seconds), at: current)
+        guard record != nil, current != GameRecord.rootID,
+          let (seconds, milliseconds) = parseTime(statement.dropFirst())
+        else { throw invalid }
+        record!.setTimeSpent(seconds, milliseconds: milliseconds, at: current)
       case "%":
         start(sideToMove: .sente)
         let side = record![current].position.sideToMove
@@ -137,6 +142,18 @@ public enum CSAFormat {
       default:
         throw invalid
       }
+    }
+
+    private func parseTime(_ text: Substring) -> (Int, Int)? {
+      let parts = text.split(separator: ".", omittingEmptySubsequences: false)
+      guard parts.count == 1 || parts.count == 2, let seconds = Int(parts[0]), seconds >= 0
+      else { return nil }
+      guard parts.count == 2 else { return (seconds, 0) }
+      let digits = parts[1]
+      guard (1...3).contains(digits.count),
+        digits.allSatisfy({ $0.isASCII && $0.isNumber }), let fraction = Int(digits)
+      else { return nil }
+      return (seconds, fraction * (digits.count == 1 ? 100 : digits.count == 2 ? 10 : 1))
     }
 
     mutating func append(_ move: RecordMove, text: String, lineNumber: Int) throws {
@@ -159,6 +176,7 @@ public enum CSAFormat {
         while rest.count >= 4 {
           guard let file = rest[rest.startIndex].wholeNumberValue,
             let rank = rest[rest.startIndex + 1].wholeNumberValue,
+            (1...9).contains(file), (1...9).contains(rank),
             let kind = kind(Substring(String(rest[rest.startIndex + 2...rest.startIndex + 3]))),
             pieces[Square(file: file, rank: rank)]?.kind == kind
           else { throw invalidBoard }
@@ -278,7 +296,7 @@ public enum CSAFormat {
 
   /// Writes CSA V3.0. Only the main line and move times are kept; see `GameRecord.csaDropsContent`.
   public static func write(_ record: GameRecord) -> String {
-    var output = "V3.0\n"
+    var output = "'CSA encoding=UTF-8\nV3.0\n"
     for entry in record.metadata {
       switch entry.key {
       case "先手", "下手": output += "N+\(entry.value)\n"
@@ -325,7 +343,14 @@ public enum CSAFormat {
         guard let code = code(special, sideToMove: before.sideToMove) else { continue }
         output += "%\(code)\n"
       }
-      if let seconds = node.timeSpent { output += "T\(seconds)\n" }
+      if let seconds = node.timeSpent {
+        output += "T\(seconds)"
+        if node.timeFractionMilliseconds > 0 {
+          let digits = String(node.timeFractionMilliseconds + 1000).dropFirst()
+          output += ".\(digits)"
+        }
+        output += "\n"
+      }
     }
     return output
   }

@@ -37,6 +37,7 @@ public struct RecordNode: Identifiable, Sendable {
   public var bookmark = ""
   /// Seconds spent on this move, if recorded.
   public var timeSpent: Int?
+  var timeFractionMilliseconds = 0
 }
 
 public struct RecordMetadataEntry: Hashable, Sendable {
@@ -72,8 +73,9 @@ public struct GameRecord: Sendable {
     nodes[id].bookmark = bookmark
   }
 
-  public mutating func setTimeSpent(_ seconds: Int?, at id: RecordNode.ID) {
+  mutating func setTimeSpent(_ seconds: Int, milliseconds: Int, at id: RecordNode.ID) {
     nodes[id].timeSpent = seconds
+    nodes[id].timeFractionMilliseconds = milliseconds
   }
 
   public func metadataValue(_ key: String) -> String? {
