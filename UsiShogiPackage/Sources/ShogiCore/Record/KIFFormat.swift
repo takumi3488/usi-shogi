@@ -374,6 +374,11 @@ public enum KIFFormat {
     }
   }
 
+  /// Returns the Japanese move notation used in KIF, relative to the supplied parent node.
+  public static func japaneseMoveText(_ move: Move, before parent: RecordNode) -> String {
+    moveText(move, before: parent)
+  }
+
   private static func square(_ square: Square) -> String {
     "\(Notation.fileDigits[square.file - 1])\(Notation.rankKanji[square.rank - 1])"
   }

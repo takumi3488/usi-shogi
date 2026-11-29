@@ -38,6 +38,12 @@ struct RecordFormatTests {
     }
   }
 
+  @Test func japaneseMoveNotationIsAvailableToFeatureClients() throws {
+    let parent = GameRecord()[GameRecord.rootID]
+    let move = try Move(usi: "7g7f")
+    #expect(KIFFormat.japaneseMoveText(move, before: parent) == "７六歩(77)")
+  }
+
   @Test func shiftJISKIFFromKifuForWindowsSteps() throws {
     let record = try record("kifu-for-windows-sjis.kif")
     #expect(record.metadataValue("開始日時") == "2023/07/30 13:28:35")

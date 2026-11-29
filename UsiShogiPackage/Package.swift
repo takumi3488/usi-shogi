@@ -29,7 +29,7 @@ let package = Package(
     ),
     .testTarget(
       name: "UsiShogiFeatureTests",
-      dependencies: ["UsiShogiFeature"]
+      dependencies: ["UsiShogiFeature", "ShogiCore"]
     ),
   ],
   swiftLanguageModes: [.v6]
