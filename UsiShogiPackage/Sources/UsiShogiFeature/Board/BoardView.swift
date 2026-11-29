@@ -163,37 +163,51 @@ struct BoardView: View {
 
   private func handView(for color: ShogiCore.Color) -> some View {
     let hand = model.currentPosition.hand(for: color)
+    let heldKinds = PieceKind.handKinds.filter { hand.count(of: $0) > 0 }
     return VStack(alignment: .leading, spacing: 2) {
       Text(color == .gote ? "後手の持駒" : "先手の持駒")
         .font(.caption).foregroundStyle(.secondary)
       HStack(spacing: 2) {
-        ForEach(PieceKind.handKinds, id: \.self) { kind in
-          let count = hand.count(of: kind)
-          let selected = isSelectedHandPiece(kind)
-          Button {
-            if color == model.currentPosition.sideToMove { model.selectHandPiece(kind) }
-          } label: {
-            HStack(spacing: 1) {
-              Text(pieceSymbol(kind)).font(.system(size: 20, weight: .medium, design: .serif))
-                .rotationEffect(color == .gote ? .degrees(180) : .zero)
-              Text(count > 0 ? "×\(count)" : "–").font(.caption.monospacedDigit())
-            }
+        if heldKinds.isEmpty {
+          Text("なし")
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
             .frame(minWidth: 44, minHeight: 44)
-            .background(
-              selected ? SwiftUI.Color.purple.opacity(0.2) : SwiftUI.Color.clear,
-              in: RoundedRectangle(cornerRadius: 5)
+            .accessibilityIdentifier("empty-hand-\(color.rawValue)")
+        } else {
+          ForEach(heldKinds, id: \.self) { kind in
+            let count = hand.count(of: kind)
+            let selected = isSelectedHandPiece(kind)
+            Button {
+              if color == model.currentPosition.sideToMove { model.selectHandPiece(kind) }
+            } label: {
+              Text(pieceSymbol(kind))
+                .font(.system(size: 20, weight: .medium, design: .serif))
+                .rotationEffect(color == .gote ? .degrees(180) : .zero)
+                .frame(width: 44, height: 44)
+                .overlay(alignment: .topTrailing) {
+                  Text("×\(count)")
+                    .font(.caption2.monospacedDigit())
+                    .fixedSize(horizontal: true, vertical: false)
+                    .padding(.horizontal, 3)
+                    .background(.background, in: Capsule())
+                }
+                .background(
+                  selected ? SwiftUI.Color.purple.opacity(0.2) : SwiftUI.Color.clear,
+                  in: RoundedRectangle(cornerRadius: 5)
+                )
+                .overlay(
+                  RoundedRectangle(cornerRadius: 5).stroke(
+                    selected ? SwiftUI.Color.purple : SwiftUI.Color.secondary.opacity(0.25),
+                    lineWidth: selected ? 2 : 1))
+            }
+            .buttonStyle(.plain)
+            .disabled(color != model.currentPosition.sideToMove)
+            .accessibilityLabel(
+              "\(color == .sente ? "先手" : "後手")の持駒、\(pieceName(kind))、\(count)枚\(selected ? "、選択中" : "")"
             )
-            .overlay(
-              RoundedRectangle(cornerRadius: 5).stroke(
-                selected ? SwiftUI.Color.purple : SwiftUI.Color.secondary.opacity(0.25),
-                lineWidth: selected ? 2 : 1))
+            .accessibilityIdentifier("hand-\(color.rawValue)-\(kind.rawValue)")
           }
-          .buttonStyle(.plain)
-          .disabled(count == 0 || color != model.currentPosition.sideToMove)
-          .accessibilityLabel(
-            "\(color == .sente ? "先手" : "後手")の持駒、\(pieceName(kind))、\(count)枚\(selected ? "、選択中" : "")"
-          )
-          .accessibilityIdentifier("hand-\(color.rawValue)-\(kind.rawValue)")
         }
       }
       .frame(maxWidth: .infinity, alignment: .leading)

@@ -40,6 +40,7 @@ struct BoardWorkspaceColumn: View {
         .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 10))
       }
       BoardView(model: model)
+        .frame(maxHeight: .infinity)
       if model.annotationMode {
         HStack {
           Label("注釈モード：ドラッグで矢印、タップでマーク", systemImage: "pencil.tip.crop.circle")

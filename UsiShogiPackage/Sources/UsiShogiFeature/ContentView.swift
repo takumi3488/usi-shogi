@@ -73,7 +73,6 @@ public struct ContentView: View {
     #if os(macOS)
       .focusedSceneValue(\.shogiSessionModel, model)
     #endif
-    .accessibilityIdentifier("usi-shogi-root")
   }
 
   private var exportBaseName: String {

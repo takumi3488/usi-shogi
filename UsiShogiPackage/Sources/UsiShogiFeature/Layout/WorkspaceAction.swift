@@ -16,18 +16,37 @@ struct WorkspaceAction: View {
   let kind: Kind
   @Bindable var model: ShogiSessionModel
   let exportCSA: () -> Void
+  let compact: Bool
+
+  init(
+    kind: Kind,
+    model: ShogiSessionModel,
+    exportCSA: @escaping () -> Void,
+    compact: Bool = false
+  ) {
+    self.kind = kind
+    self.model = model
+    self.exportCSA = exportCSA
+    self.compact = compact
+  }
 
   var body: some View {
     Button(action: perform) {
-      Label(title, systemImage: symbol)
-        .labelStyle(.titleAndIcon)
-        .lineLimit(1)
-        .minimumScaleFactor(0.8)
-        .frame(maxWidth: .infinity, minHeight: 44)
-        .contentShape(Rectangle())
+      if compact {
+        Image(systemName: symbol)
+          .frame(width: 44, height: 44)
+          .contentShape(Rectangle())
+      } else {
+        Label(title, systemImage: symbol)
+          .labelStyle(.titleAndIcon)
+          .lineLimit(1)
+          .minimumScaleFactor(0.8)
+          .frame(maxWidth: .infinity, minHeight: 44)
+          .contentShape(Rectangle())
+      }
     }
-    .buttonStyle(.bordered)
     .disabled(isDisabled)
+    .accessibilityLabel(title)
     .accessibilityIdentifier("action-\(kind.rawValue)")
   }
 

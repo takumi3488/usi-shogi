@@ -6,7 +6,8 @@ final class UsiShogiUITests: XCTestCase {
     let app = XCUIApplication()
     app.launch()
 
-    app.buttons["action-sample"].tap()
+    app.buttons["その他"].tap()
+    app.buttons["サンプル"].tap()
     XCTAssertTrue(app.staticTexts["5手目"].waitForExistence(timeout: 5))
     app.buttons["action-back"].tap()
     XCTAssertTrue(app.staticTexts["4手目"].waitForExistence(timeout: 5))
@@ -24,7 +25,7 @@ final class UsiShogiUITests: XCTestCase {
     app.buttons["board-square-5b"].tap()
     let promoteButton = app.buttons["成る"]
     XCTAssertTrue(promoteButton.waitForExistence(timeout: 5))
-    if !promoteButton.isHittable { app.scrollViews["usi-shogi-root"].swipeUp() }
+    XCTAssertTrue(promoteButton.isHittable)
     promoteButton.tap()
     XCTAssertTrue(app.buttons["board-square-5b"].label.contains("と"))
   }
