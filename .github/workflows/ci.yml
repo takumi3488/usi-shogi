@@ -3,7 +3,11 @@ name: PR Auto-merge
 on:
   pull_request:
     branches: [ main ]
+  push:
+    branches: [ main ]
 
+permissions:
+  contents: read
 
 jobs:
   test:
@@ -12,22 +16,35 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-
-
-      - name: Run tests
+      # A name-only destination matches one device per installed runtime, and xcodebuild cold-boots
+      # it while launching the UI test app, which exceeds the launch timeout on hosted runners.
+      # Pick one iPhone on the newest iOS runtime by UDID and wait until it has finished booting.
+      - name: Boot simulator
         shell: bash
         run: |
-          DESTINATION="platform=iOS Simulator,name=$(xcrun simctl list devices available | sed -n 's/^ *\(iPhone[^(]*\) (.*/\1/p' | head -n 1 | sed 's/ *$//')"
-          xcodebuild test -workspace UsiShogi.xcworkspace -scheme UsiShogi -destination "$DESTINATION" -skipMacroValidation CODE_SIGNING_ALLOWED=NO
+          UDID="$(xcrun simctl list devices available --json | jq -r '
+            [.devices | to_entries[]
+              | select(.key | test("SimRuntime\\.iOS-"))
+              | {runtime: (.key | capture("iOS-(?<v>[0-9-]+)$").v | split("-") | map(tonumber)), device: .value[]}
+              | select(.device.name | startswith("iPhone"))]
+            | sort_by(.runtime) | last | .device.udid')"
+          test -n "$UDID" && test "$UDID" != null
+          echo "SIMULATOR_UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl bootstatus "$UDID" -b
+
+      - name: Build for testing
+        run: xcodebuild build-for-testing -workspace UsiShogi.xcworkspace -scheme UsiShogi -destination "platform=iOS Simulator,id=$SIMULATOR_UDID" -skipMacroValidation CODE_SIGNING_ALLOWED=NO
+
+      - name: Run tests
+        run: xcodebuild test-without-building -workspace UsiShogi.xcworkspace -scheme UsiShogi -destination "platform=iOS Simulator,id=$SIMULATOR_UDID" -skipMacroValidation CODE_SIGNING_ALLOWED=NO
 
       - name: Build for macOS
         run: xcodebuild build -workspace UsiShogi.xcworkspace -scheme UsiShogi -destination "platform=macOS" -skipMacroValidation CODE_SIGNING_ALLOWED=NO
 
-
   automerge:
     runs-on: ubuntu-latest
     needs: test
-    if: github.event.pull_request.user.login == 'renovate[bot]'
+    if: github.event_name == 'pull_request' && github.event.pull_request.user.login == 'renovate[bot]'
     permissions:
       contents: write
       pull-requests: write
