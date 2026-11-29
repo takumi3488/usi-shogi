@@ -2,7 +2,17 @@ import SwiftUI
 
 public struct ContentView: View {
   public var body: some View {
-    Text("Hello, World!")
+    NavigationStack {
+      VStack(spacing: 16) {
+        Text("Hello, World!")
+        #if os(macOS)
+          NavigationLink("エンジン") {
+            EngineSettingsView()
+          }
+        #endif
+      }
+      .padding()
+    }
   }
 
   public init() {}

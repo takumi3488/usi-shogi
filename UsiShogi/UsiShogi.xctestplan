@@ -19,6 +19,13 @@
     {
       "target" : {
         "containerPath" : "container:UsiShogiPackage",
+        "identifier" : "USIEngineTests",
+        "name" : "USIEngineTests"
+      }
+    },
+    {
+      "target" : {
+        "containerPath" : "container:UsiShogiPackage",
         "identifier" : "UsiShogiFeatureTests",
         "name" : "UsiShogiFeatureTests"
       }
