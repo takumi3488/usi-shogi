@@ -9,6 +9,7 @@
 PRODUCT_NAME = UsiShogi
 PRODUCT_DISPLAY_NAME = USI将棋
 PRODUCT_BUNDLE_IDENTIFIER = com.takumi3488.usishogi
+DEVELOPMENT_TEAM = 673KN54RQ5
 MARKETING_VERSION = 1.0
 CURRENT_PROJECT_VERSION = 1
 
@@ -32,6 +33,10 @@ TARGETED_DEVICE_FAMILY = 1,2
 GENERATE_INFOPLIST_FILE = YES
 INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationLandscapeRight UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationPortrait
 INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = UIInterfaceOrientationLandscapeRight UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown
+// Only standard HTTPS/WSS (TLS) is used: exempt from export compliance documentation.
+INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO
+// Shown when connecting to the home JSON API directly on the LAN.
+INFOPLIST_KEY_NSLocalNetworkUsageDescription = 自宅の将棋エンジン API に接続して検討と対局をします。
 
 // ==========================================
 // Entitlements
