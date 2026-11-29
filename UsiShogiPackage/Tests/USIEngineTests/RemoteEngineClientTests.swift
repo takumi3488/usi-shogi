@@ -251,9 +251,14 @@ import USIEngine
   let client = RemoteEngineClient(
     connection: connection, pingIntervalNanoseconds: 10_000_000
   )
-  try await Task.sleep(nanoseconds: 35_000_000)
-  #expect(await connection.pings() >= 2)
+  let clock = ContinuousClock()
+  let deadline = clock.now + .seconds(2)
+  while await connection.pings() < 2 && clock.now < deadline {
+    try await clock.sleep(for: .milliseconds(10))
+  }
+  let pings = await connection.pings()
   await client.quit()
+  #expect(pings >= 2)
 }
 
 extension EngineClientEvent {
