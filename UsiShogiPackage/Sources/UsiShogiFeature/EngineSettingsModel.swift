@@ -13,6 +13,8 @@
     var options: [USIOption] = []
     var state: USISessionState = .notStarted
     var errorMessage: String?
+    /// Latest engine `info string` / stderr line; diagnostics, not errors.
+    var lastDiagnostic: String?
     private var session: USIEngineSession?
     private var hasLoaded = false
     private var generation = 0
@@ -119,6 +121,7 @@
       options = []
       state = .notStarted
       errorMessage = nil
+      lastDiagnostic = nil
       do {
         let executable = URL(fileURLWithPath: profile.executablePath)
         let transport = try ProcessTransport(
@@ -151,7 +154,7 @@
         case .engineName(let value): engineName = value
         case .engineAuthor(let value): engineAuthor = value
         case .option(let value): options.append(value)
-        case .diagnostic(let value): errorMessage = value
+        case .diagnostic(let value): lastDiagnostic = value
         case .terminated(let status):
           if status != 0 { errorMessage = "エンジンが終了しました (\(status))" }
         case .commandSent, .info, .bestMove: break

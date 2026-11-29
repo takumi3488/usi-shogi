@@ -46,6 +46,10 @@
         if let error = model.errorMessage {
           Section("エラー") { Text(error).foregroundStyle(.red).textSelection(.enabled) }
         }
+
+        if let diagnostic = model.lastDiagnostic {
+          Section("診断") { Text(diagnostic).foregroundStyle(.secondary).textSelection(.enabled) }
+        }
       }
       .formStyle(.grouped)
       .frame(minWidth: 520, minHeight: 420)
