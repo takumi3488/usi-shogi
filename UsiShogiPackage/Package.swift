@@ -29,7 +29,8 @@ let package = Package(
     ),
     .testTarget(
       name: "ShogiCoreTests",
-      dependencies: ["ShogiCore"]
+      dependencies: ["ShogiCore"],
+      resources: [.copy("Fixtures")]
     ),
     .testTarget(
       name: "UsiShogiFeatureTests",
