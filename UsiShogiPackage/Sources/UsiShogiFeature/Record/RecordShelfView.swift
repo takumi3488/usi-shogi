@@ -62,6 +62,7 @@ struct RecordShelfView: View {
     }
     .padding(12)
     .frame(minWidth: 190, idealWidth: 220, maxWidth: .infinity, maxHeight: .infinity)
+    .accessibilityElement(children: .contain)
     .accessibilityIdentifier("record-shelf")
   }
 }

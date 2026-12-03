@@ -2,22 +2,33 @@ import SwiftUI
 
 struct WideWorkspaceView: View {
   @Bindable var model: ShogiSessionModel
+  @Binding var presentedPanel: WorkspacePanel?
   let exportCSA: () -> Void
 
   var body: some View {
     HStack(spacing: 10) {
-      RecordShelfView(model: model)
-        .frame(width: 220)
+      BoardView(model: model, handsBesideBoard: true)
       Divider()
       VStack(spacing: 8) {
-        StatusBannerView(statusText: model.statusText, clear: model.clearStatus)
-        WorkspaceActionBar(model: model, compact: false, exportCSA: exportCSA)
-        BoardWorkspaceColumn(model: model)
+        if model.statusText != nil {
+          StatusBannerView(statusText: model.statusText, clear: model.clearStatus)
+        }
+        WorkspaceActionBar(model: model, compact: true, exportCSA: exportCSA)
+        BoardWorkspaceControls(model: model)
+        Button {
+          presentedPanel = .shelf
+        } label: {
+          Label(WorkspacePanel.shelf.title, systemImage: "books.vertical")
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .accessibilityIdentifier("workspace-panel-shelf")
+        Divider()
+        MoveListView(model: model)
+        Divider()
+        CandidatePanelView(model: model, showsPositionTransfer: true)
       }
-      .frame(maxWidth: .infinity, maxHeight: .infinity)
-      Divider()
-      RecordInspectorView(model: model, exportCSA: exportCSA)
-        .frame(width: 310)
+      .frame(width: 310)
     }
     .padding(8)
     .accessibilityIdentifier("wide-workspace")

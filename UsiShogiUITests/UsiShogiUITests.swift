@@ -41,4 +41,41 @@ final class UsiShogiUITests: XCTestCase {
     XCTAssertTrue(app.staticTexts["その駒はそこへ動けません"].waitForExistence(timeout: 5))
     XCTAssertTrue(app.buttons["board-square-7g"].label.contains("歩"))
   }
+
+  @MainActor
+  func testBoardAndWorkspacePanelsStayReachableAfterRotation() {
+    XCUIDevice.shared.orientation = .portrait
+    defer { XCUIDevice.shared.orientation = .portrait }
+    let app = XCUIApplication()
+    app.launch()
+
+    let top = app.buttons["board-square-9a"]
+    let bottom = app.buttons["board-square-1i"]
+    XCTAssertTrue(top.waitForExistence(timeout: 5))
+    XCTAssertTrue(top.isHittable && bottom.isHittable)
+    XCTAssertGreaterThan(bottom.frame.maxX - top.frame.minX, app.frame.width * 0.93)
+
+    XCUIDevice.shared.orientation = .landscapeLeft
+    let landscape = XCTNSPredicateExpectation(
+      predicate: NSPredicate { _, _ in app.frame.width > app.frame.height }, object: nil)
+    wait(for: [landscape], timeout: 5)
+
+    XCTAssertTrue(top.isHittable && bottom.isHittable)
+    XCTAssertGreaterThan(bottom.frame.maxY - top.frame.minY, app.frame.height * 0.8)
+    XCTAssertTrue(app.buttons["action-more"].isHittable)
+
+    if app.buttons["go-to-latest"].exists {
+      XCTAssertTrue(app.buttons["go-to-latest"].isHittable)
+      XCTAssertTrue(app.buttons["start-analysis"].isHittable)
+    } else {
+      for (panel, action) in [
+        ("steps", "go-to-latest"), ("analysis", "start-analysis"), ("shelf", "new-record"),
+      ] {
+        app.buttons["workspace-panel-\(panel)"].tap()
+        XCTAssertTrue(app.buttons[action].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons[action].isHittable)
+        app.buttons["close-workspace-panel"].tap()
+      }
+    }
+  }
 }

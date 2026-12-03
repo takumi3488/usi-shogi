@@ -1,11 +1,16 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
+#if os(iOS)
+  import UIKit
+#endif
+
 @MainActor
 public struct ContentView: View {
   @State private var model: ShogiSessionModel
-  @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-  @State private var compactPanel = WorkspacePanel.steps
+  #if !os(macOS)
+    @State private var presentedPanel: WorkspacePanel?
+  #endif
   @State private var isExporting = false
   @State private var exportDocument = TextExportDocument(text: "")
   @State private var exportFilename = "棋譜.csa"
@@ -23,7 +28,8 @@ public struct ContentView: View {
           VStack(spacing: 8) {
             StatusBannerView(statusText: model.statusText, clear: model.clearStatus)
             WorkspaceActionBar(model: model, compact: false, exportCSA: beginCSAExport)
-            BoardWorkspaceColumn(model: model)
+            BoardWorkspaceControls(model: model)
+            BoardView(model: model)
           }
           .padding(12)
           .navigationTitle("将棋")
@@ -34,13 +40,14 @@ public struct ContentView: View {
         }
         .navigationSplitViewStyle(.balanced)
       #else
-        GeometryReader { geometry in
-          if horizontalSizeClass == .regular && geometry.size.width >= 950 {
-            WideWorkspaceView(model: model, exportCSA: beginCSAExport)
-          } else {
-            CompactWorkspaceView(
-              model: model, selectedPanel: $compactPanel, exportCSA: beginCSAExport)
+        if #available(iOS 26, *), UIDevice.current.userInterfaceIdiom == .pad {
+          NavigationStack {
+            mobileWorkspace
+              .navigationTitle("将棋")
+              .navigationBarTitleDisplayMode(.inline)
           }
+        } else {
+          mobileWorkspace
         }
       #endif
     }
@@ -78,6 +85,26 @@ public struct ContentView: View {
       .focusedSceneValue(\.shogiSessionModel, model)
     #endif
   }
+
+  #if !os(macOS)
+    private var mobileWorkspace: some View {
+      GeometryReader { geometry in
+        if geometry.size.width >= 950 && geometry.size.width > geometry.size.height
+          && geometry.size.height >= 550
+        {
+          WideWorkspaceView(
+            model: model, presentedPanel: $presentedPanel, exportCSA: beginCSAExport)
+        } else {
+          CompactWorkspaceView(
+            model: model, presentedPanel: $presentedPanel, availableSize: geometry.size,
+            exportCSA: beginCSAExport)
+        }
+      }
+      .sheet(item: $presentedPanel) { panel in
+        WorkspacePanelView(panel: panel, model: model)
+      }
+    }
+  #endif
 
   private var exportBaseName: String {
     let name = model.activeRecordName

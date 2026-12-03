@@ -114,6 +114,7 @@ struct MoveListView: View {
       if press.key == .leftArrow { model.stepBackward() } else { model.stepForward() }
       return .handled
     }
+    .accessibilityElement(children: .contain)
     .accessibilityIdentifier("move-list-panel")
   }
 

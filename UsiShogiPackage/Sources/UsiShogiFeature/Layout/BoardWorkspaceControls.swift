@@ -1,7 +1,7 @@
 import ShogiCore
 import SwiftUI
 
-struct BoardWorkspaceColumn: View {
+struct BoardWorkspaceControls: View {
   @Bindable var model: ShogiSessionModel
 
   var body: some View {
@@ -21,29 +21,29 @@ struct BoardWorkspaceColumn: View {
           .foregroundStyle(.secondary)
       }
       if model.pendingPromotion != nil {
-        HStack(spacing: 10) {
+        VStack(spacing: 4) {
           Text("成りますか？").font(.subheadline.weight(.semibold))
-          Button {
-            model.choosePromotion(true)
-          } label: {
-            Text("成る").frame(minHeight: 44).contentShape(Rectangle())
+          HStack(spacing: 10) {
+            Button {
+              model.choosePromotion(true)
+            } label: {
+              Text("成る").frame(minHeight: 44).contentShape(Rectangle())
+            }
+            .buttonStyle(.borderedProminent)
+            .accessibilityIdentifier("promote-yes")
+            Button {
+              model.choosePromotion(false)
+            } label: {
+              Text("成らない").frame(minHeight: 44).contentShape(Rectangle())
+            }
+            .buttonStyle(.bordered)
+            .accessibilityIdentifier("promote-no")
           }
-          .buttonStyle(.borderedProminent)
-          .accessibilityIdentifier("promote-yes")
-          Button {
-            model.choosePromotion(false)
-          } label: {
-            Text("成らない").frame(minHeight: 44).contentShape(Rectangle())
-          }
-          .buttonStyle(.bordered)
-          .accessibilityIdentifier("promote-no")
         }
         .frame(maxWidth: .infinity)
         .padding(8)
         .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 10))
       }
-      BoardView(model: model)
-        .frame(maxHeight: .infinity)
       if model.annotationMode {
         HStack {
           Label("注釈モード：ドラッグで矢印、タップでマーク", systemImage: "pencil.tip.crop.circle")
@@ -58,6 +58,5 @@ struct BoardWorkspaceColumn: View {
         }
       }
     }
-    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
   }
 }
