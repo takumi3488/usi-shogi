@@ -103,6 +103,18 @@ public struct ContentView: View {
       .sheet(item: $presentedPanel) { panel in
         WorkspacePanelView(panel: panel, model: model)
       }
+      .sheet(isPresented: $model.isSettingsPresented) {
+        NavigationStack {
+          AppSettingsView()
+            .navigationTitle("設定")
+            .toolbar {
+              ToolbarItem(placement: .confirmationAction) {
+                Button("閉じる") { model.isSettingsPresented = false }
+                  .accessibilityIdentifier("close-settings")
+              }
+            }
+        }
+      }
     }
   #endif
 

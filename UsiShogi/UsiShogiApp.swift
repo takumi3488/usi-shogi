@@ -17,5 +17,8 @@ struct UsiShogiApp: App {
     #if os(macOS)
       .commands { ShogiCommands() }
     #endif
+    #if os(macOS)
+      Settings { AppSettingsView() }
+    #endif
   }
 }

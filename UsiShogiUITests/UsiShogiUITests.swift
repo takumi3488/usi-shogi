@@ -16,6 +16,24 @@ final class UsiShogiUITests: XCTestCase {
   }
 
   @MainActor
+  func testSoundEffectsCanBeTurnedOffInSettings() {
+    let app = XCUIApplication()
+    app.launch()
+
+    app.buttons["その他"].tap()
+    app.buttons["設定"].tap()
+    let toggle = app.switches["sound-effects-toggle"]
+    XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+    XCTAssertEqual(toggle.value as? String, "1")
+    toggle.switches.firstMatch.tap()
+    XCTAssertEqual(toggle.value as? String, "0")
+    toggle.switches.firstMatch.tap()
+    XCTAssertEqual(toggle.value as? String, "1")
+    app.buttons["close-settings"].tap()
+    XCTAssertTrue(app.buttons["board-square-9a"].waitForExistence(timeout: 5))
+  }
+
+  @MainActor
   func testHumanMoveOffersInlinePromotionChoice() {
     let app = XCUIApplication()
     app.launchArguments = ["--ui-test-promotion"]

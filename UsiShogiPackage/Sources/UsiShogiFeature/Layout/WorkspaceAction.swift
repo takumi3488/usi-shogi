@@ -10,13 +10,16 @@ struct WorkspaceAction: View {
     case flip
     case annotate
     case exportCSA = "export-csa"
-
+    case settings
   }
 
   let kind: Kind
   @Bindable var model: ShogiSessionModel
   let exportCSA: () -> Void
   let compact: Bool
+  #if os(macOS)
+    @Environment(\.openSettings) private var openSettings
+  #endif
 
   init(
     kind: Kind,
@@ -60,6 +63,7 @@ struct WorkspaceAction: View {
     case .flip: "盤を反転"
     case .annotate: model.annotationMode ? "注釈中" : "注釈"
     case .exportCSA: "CSA"
+    case .settings: "設定"
     }
   }
 
@@ -73,6 +77,7 @@ struct WorkspaceAction: View {
     case .flip: "arrow.up.arrow.down"
     case .annotate: "pencil.tip.crop.circle"
     case .exportCSA: "square.and.arrow.up"
+    case .settings: "gearshape"
     }
   }
 
@@ -94,6 +99,12 @@ struct WorkspaceAction: View {
     case .flip: model.isFlipped.toggle()
     case .annotate: model.toggleAnnotationMode()
     case .exportCSA: exportCSA()
+    case .settings:
+      #if os(macOS)
+        openSettings()
+      #else
+        model.isSettingsPresented = true
+      #endif
     }
   }
 }

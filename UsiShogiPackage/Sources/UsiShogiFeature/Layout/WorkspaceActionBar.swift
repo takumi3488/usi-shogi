@@ -9,7 +9,9 @@ struct WorkspaceActionBar: View {
   private static let compactActions: [WorkspaceAction.Kind] = [
     .open, .save, .back, .forward, .flip,
   ]
-  private static let moreActions: [WorkspaceAction.Kind] = [.sample, .annotate, .exportCSA]
+  private static let moreActions: [WorkspaceAction.Kind] = [
+    .sample, .annotate, .exportCSA, .settings,
+  ]
 
   var body: some View {
     if compact {
