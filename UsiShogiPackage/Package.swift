@@ -25,7 +25,9 @@ let package = Package(
     ),
     .target(
       name: "UsiShogiFeature",
-      dependencies: ["ShogiCore", "USIEngine"]
+      dependencies: ["ShogiCore", "USIEngine"],
+      exclude: ["Sound/NOTICE.md"],
+      resources: [.copy("Sound/piece.caf")]
     ),
     .testTarget(
       name: "USIEngineTests",

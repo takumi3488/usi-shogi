@@ -234,6 +234,66 @@ import USIEngine
   #expect(await client.calls().gameovers == [.win])
 }
 
+@Test @MainActor func pieceSoundFollowsOnlyMovesThatChangeTheLiveBoard() async throws {
+  let (model, sound) = try makeSoundTestModel()
+  let client = ScriptedEngineClient()
+  let controller = GameController(client: client, timerInterval: nil)
+  model.gameController = controller
+  model.liveRecordID = model.activeRecordID
+  await controller.start(engineSide: .sente, timeControl: shortTimeControl)
+  await client.send(.ready(name: "Engine", author: "", options: []))
+  await settle()
+
+  let first = try #require(await client.calls().searches.first)
+  await client.send(.bestMove(searchID: first.searchID, .move("7g7f"), ponder: nil, stopped: false))
+  await settle()
+  model.syncLiveRecord()
+  #expect(sound.count == 1)
+
+  model.selectSquare(Square(file: 3, rank: 3))
+  model.selectSquare(Square(file: 3, rank: 4))
+  await settle()
+  model.syncLiveRecord()
+  #expect(controller.game?.position.ply == 2)
+  #expect(sound.count == 2)
+
+  let second = try #require(await client.calls().searches.last)
+  await client.send(
+    .bestMove(searchID: second.searchID, .move("2g2f"), ponder: nil, stopped: false))
+  await settle()
+  model.syncLiveRecord()
+  #expect(sound.count == 3)
+
+  // Resigning adds a record entry but places no piece; a late bestmove changes nothing.
+  #expect(await controller.resign())
+  model.syncLiveRecord()
+  await client.send(
+    .bestMove(searchID: second.searchID, .move("8c8d"), ponder: nil, stopped: false))
+  await settle()
+  model.syncLiveRecord()
+  #expect(controller.game?.position.ply == 3)
+  #expect(sound.count == 3)
+}
+
+@Test @MainActor func pieceSoundPlaysForTheMoveThatEndsTheGame() async throws {
+  let (model, sound) = try makeSoundTestModel()
+  let controller = GameController(timerInterval: nil)
+  model.gameController = controller
+  model.liveRecordID = model.activeRecordID
+  await controller.start(
+    engineSide: nil, timeControl: shortTimeControl,
+    initialPosition: try Position(sfen: "4k4/9/4P4/9/9/9/9/9/4K4 b G 1"))
+  model.syncLiveRecord()
+
+  model.selectHandPiece(.gold)
+  model.selectSquare(Square(file: 5, rank: 2))
+  await settle()
+  model.syncLiveRecord()
+
+  #expect(controller.game?.result == .checkmate(winner: .sente))
+  #expect(sound.count == 1)
+}
+
 private let shortTimeControl = TimeControl(mainMilliseconds: 1_000, byoyomiMilliseconds: 1_000)
 private let ponderOption = USIOption(name: "USI_Ponder", type: .check, defaultValue: "true")
 

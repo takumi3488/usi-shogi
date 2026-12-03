@@ -70,6 +70,7 @@ public final class ShogiSessionModel {
   private var annotationsByNode: [String: [BoardAnnotation]] = [:]
   public var statusText: String?
   public var isImporterPresented = false
+  public var isSettingsPresented = false
   public var pastedPositionText = ""
 
   let engines = WorkspaceEngines()
@@ -81,10 +82,23 @@ public final class ShogiSessionModel {
 
   private let recordsDirectory: URL
   private var activeRecordFileURL: URL?
+  private let defaults: UserDefaults
+  private let pieceSound: any PieceSoundPlaying
 
-  public init(
+  public convenience init(
     recordsDirectory: URL? = nil, launchArguments: [String] = ProcessInfo.processInfo.arguments
   ) {
+    self.init(
+      recordsDirectory: recordsDirectory, launchArguments: launchArguments, defaults: .standard,
+      pieceSound: PieceSoundPlayer())
+  }
+
+  init(
+    recordsDirectory: URL?, launchArguments: [String], defaults: UserDefaults,
+    pieceSound: any PieceSoundPlaying
+  ) {
+    self.defaults = defaults
+    self.pieceSound = pieceSound
     let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)
       .first
     self.recordsDirectory =
@@ -216,7 +230,7 @@ public final class ShogiSessionModel {
       let entry = ShelfRecord(name: "サンプル棋譜.kifu", record: sample)
       shelf.insert(entry, at: 0)
       openRecord(entry.id)
-      goToLatestMove()
+      currentNodeID = parent
     } catch {
       statusText = "サンプル棋譜を読み込めません: \(error)"
     }
@@ -353,35 +367,52 @@ public final class ShogiSessionModel {
 
   public func stepBackward() {
     guard let parent = record[currentNodeID].parent else { return }
-    currentNodeID = parent
-    selection = nil
-    pendingPromotion = nil
+    show(parent)
     statusText = nil
   }
 
   public func stepForward() {
     guard let next = record[currentNodeID].children.first else { return }
-    currentNodeID = next
-    selection = nil
-    pendingPromotion = nil
+    show(next)
     statusText = nil
   }
 
   public func goToLatestMove() {
-    while let next = record[currentNodeID].children.first { currentNodeID = next }
-    selection = nil
-    pendingPromotion = nil
+    var latest = currentNodeID
+    while let next = record[latest].children.first { latest = next }
+    show(latest)
   }
 
   public func selectNode(_ id: Int) {
     guard record.nodes.indices.contains(id) else { return }
-    currentNodeID = id
-    selection = nil
-    pendingPromotion = nil
+    show(id)
     statusText = nil
   }
 
   public func chooseVariation(_ id: Int) { selectNode(id) }
+
+  /// Moves the board to `node` and plays the piece sound when a piece is placed on
+  /// or lifted from the board: arriving at a move, or stepping back from one.
+  private func show(_ node: RecordNode.ID) {
+    let previous = currentNodeID
+    currentNodeID = node
+    selection = nil
+    pendingPromotion = nil
+    guard previous != node, defaults.object(forKey: SoundSettings.enabledKey) as? Bool ?? true
+    else { return }
+    var placed = node
+    if record.nodes.indices.contains(previous), record[previous].parent == node {
+      placed = previous
+    } else if case .special = record[node].move, let parent = record[node].parent,
+      parent != previous
+    {
+      // A move that ends the game (checkmate, repetition) arrives together with its result.
+      placed = parent
+    }
+    if case .move = record[placed].move {
+      pieceSound.playPiecePlacement()
+    }
+  }
 
   public func saveActiveRecord() {
     let currentEntry = shelf.first(where: { $0.id == activeRecordID })
@@ -490,9 +521,7 @@ public final class ShogiSessionModel {
     }
     do {
       let id = try record.append(.move(move), to: currentNodeID)
-      currentNodeID = id
-      selection = nil
-      pendingPromotion = nil
+      show(id)
       statusText = nil
       if let index = shelf.firstIndex(where: { $0.id == activeRecordID }) {
         shelf[index].record = record
