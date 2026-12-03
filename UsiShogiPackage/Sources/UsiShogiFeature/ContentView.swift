@@ -1,6 +1,10 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
+#if os(iOS)
+  import UIKit
+#endif
+
 @MainActor
 public struct ContentView: View {
   @State private var model: ShogiSessionModel
@@ -36,20 +40,14 @@ public struct ContentView: View {
         }
         .navigationSplitViewStyle(.balanced)
       #else
-        GeometryReader { geometry in
-          if geometry.size.width >= 950 && geometry.size.width > geometry.size.height
-            && geometry.size.height >= 550
-          {
-            WideWorkspaceView(
-              model: model, presentedPanel: $presentedPanel, exportCSA: beginCSAExport)
-          } else {
-            CompactWorkspaceView(
-              model: model, presentedPanel: $presentedPanel, availableSize: geometry.size,
-              exportCSA: beginCSAExport)
+        if #available(iOS 26, *), UIDevice.current.userInterfaceIdiom == .pad {
+          NavigationStack {
+            mobileWorkspace
+              .navigationTitle("将棋")
+              .navigationBarTitleDisplayMode(.inline)
           }
-        }
-        .sheet(item: $presentedPanel) { panel in
-          WorkspacePanelView(panel: panel, model: model)
+        } else {
+          mobileWorkspace
         }
       #endif
     }
@@ -87,6 +85,26 @@ public struct ContentView: View {
       .focusedSceneValue(\.shogiSessionModel, model)
     #endif
   }
+
+  #if !os(macOS)
+    private var mobileWorkspace: some View {
+      GeometryReader { geometry in
+        if geometry.size.width >= 950 && geometry.size.width > geometry.size.height
+          && geometry.size.height >= 550
+        {
+          WideWorkspaceView(
+            model: model, presentedPanel: $presentedPanel, exportCSA: beginCSAExport)
+        } else {
+          CompactWorkspaceView(
+            model: model, presentedPanel: $presentedPanel, availableSize: geometry.size,
+            exportCSA: beginCSAExport)
+        }
+      }
+      .sheet(item: $presentedPanel) { panel in
+        WorkspacePanelView(panel: panel, model: model)
+      }
+    }
+  #endif
 
   private var exportBaseName: String {
     let name = model.activeRecordName
