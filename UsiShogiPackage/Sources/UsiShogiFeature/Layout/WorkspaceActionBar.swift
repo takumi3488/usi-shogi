@@ -4,6 +4,7 @@ struct WorkspaceActionBar: View {
   @Bindable var model: ShogiSessionModel
   let compact: Bool
   let exportCSA: () -> Void
+  var columns = 6
 
   private static let compactActions: [WorkspaceAction.Kind] = [
     .open, .save, .back, .forward, .flip,
@@ -12,7 +13,10 @@ struct WorkspaceActionBar: View {
 
   var body: some View {
     if compact {
-      HStack(spacing: 4) {
+      LazyVGrid(
+        columns: Array(repeating: GridItem(.flexible(minimum: 44), spacing: 4), count: columns),
+        spacing: 0
+      ) {
         ForEach(Self.compactActions, id: \.rawValue) { kind in
           WorkspaceAction(kind: kind, model: model, exportCSA: exportCSA, compact: true)
             .frame(maxWidth: .infinity)
