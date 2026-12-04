@@ -39,7 +39,7 @@ extension XCTestCase {
   func revealSetup(_ app: XCUIApplication) {
     let field = app.textFields["remote-url-field"]
     if !field.exists {
-      app.buttons["接続・対局設定"].tap()
+      app.buttons["接続設定"].tap()
     }
     XCTAssertTrue(field.waitForExistence(timeout: 5))
   }
@@ -83,7 +83,13 @@ extension XCTestCase {
 
   @MainActor
   func startGame(_ app: XCUIApplication, opponent: String) {
-    revealSetup(app)
+    let analysisClose = app.buttons["close-workspace-panel"]
+    if analysisClose.exists { analysisClose.tap() }
+
+    let gamePanel = app.buttons["workspace-panel-game"]
+    XCTAssertTrue(gamePanel.waitForExistence(timeout: 5))
+    gamePanel.tap()
+
     let picker = app.buttons.containing(
       NSPredicate(format: "label CONTAINS %@ OR label CONTAINS %@", "人間同士", "エンジンが")
     ).firstMatch
@@ -103,9 +109,11 @@ extension XCTestCase {
 
   @MainActor
   func scrollUntilHittable(_ element: XCUIElement, in app: XCUIApplication) {
-    let panel = app.scrollViews["analysis-panel"]
+    let gamePanel = app.scrollViews["game-panel"]
+    let analysisPanel = app.scrollViews["analysis-panel"]
+    let panel = gamePanel.exists ? gamePanel : analysisPanel
     for _ in 0..<5 where !element.isHittable {
-      panel.swipeUp()
+      if panel.exists { panel.swipeUp() }
     }
     XCTAssertTrue(element.isHittable, "\(element) is not reachable")
   }

@@ -15,14 +15,24 @@ struct WideWorkspaceView: View {
         }
         WorkspaceActionBar(model: model, compact: true, exportCSA: exportCSA)
         BoardWorkspaceControls(model: model)
-        Button {
-          presentedPanel = .shelf
-        } label: {
-          Label(WorkspacePanel.shelf.title, systemImage: "books.vertical")
-            .frame(minHeight: 44)
-            .contentShape(Rectangle())
+        HStack(spacing: 8) {
+          Button {
+            presentedPanel = .game
+          } label: {
+            Label(WorkspacePanel.game.title, systemImage: "play.circle")
+              .frame(maxWidth: .infinity, minHeight: 44)
+              .contentShape(Rectangle())
+          }
+          .accessibilityIdentifier("workspace-panel-game")
+          Button {
+            presentedPanel = .shelf
+          } label: {
+            Label(WorkspacePanel.shelf.title, systemImage: "books.vertical")
+              .frame(maxWidth: .infinity, minHeight: 44)
+              .contentShape(Rectangle())
+          }
+          .accessibilityIdentifier("workspace-panel-shelf")
         }
-        .accessibilityIdentifier("workspace-panel-shelf")
         Divider()
         MoveListView(model: model)
         Divider()

@@ -33,7 +33,7 @@ final class StartDiscoverabilityUITests: XCTestCase {
     let hittable = XCTNSPredicateExpectation(
       predicate: NSPredicate(format: "hittable == true"), object: square)
     XCTAssertEqual(XCTWaiter.wait(for: [hittable], timeout: 5), .completed)
-    app.buttons["board-square-7f"].tap()
+    play(app, "7g", "7f")
     XCTAssertTrue(app.staticTexts["1手目"].waitForExistence(timeout: 5))
   }
 

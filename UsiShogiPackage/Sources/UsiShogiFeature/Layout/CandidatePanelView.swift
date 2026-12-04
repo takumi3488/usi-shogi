@@ -8,7 +8,9 @@ struct CandidatePanelView: View {
   @State private var showSetup = false
 
   private var candidates: [AnalysisCandidate] { model.displayedCandidates }
-  private var statusText: String { model.analysisController?.statusMessage ?? "" }
+  private var statusText: String {
+    model.analysisController?.statusMessage ?? ""
+  }
 
   var body: some View {
     ScrollViewReader { proxy in
@@ -18,19 +20,44 @@ struct CandidatePanelView: View {
             Text("検討").font(.headline)
             Spacer(minLength: 0)
             if model.analysisController == nil {
-              Button("検討を始める") { Task { await model.beginAnalysis() } }
-                .disabled(model.isGameActive || model.isStartingEngine)
-                .accessibilityIdentifier("start-analysis")
+              Button("検討を始める", systemImage: "play.fill") {
+                Task { await model.beginAnalysis() }
+              }
+              .buttonStyle(.borderedProminent)
+              .controlSize(.large)
+              .disabled(model.isGameActive || model.isStartingEngine)
+              .accessibilityIdentifier("start-analysis")
             } else {
               Button("検討を停止") { Task { await model.endAnalysis() } }
             }
           }
-          DisclosureGroup("接続・対局設定", isExpanded: $showSetup) {
-            EngineSetupView(model: model, engines: model.engines, focusedInput: $focusedInput)
+          if let error = model.engines.startErrorMessage {
+            Text(error)
+              .font(.callout)
+              .foregroundStyle(.red)
+              .accessibilityIdentifier("start-error")
           }
-          Text(statusText.isEmpty ? (candidates.isEmpty ? "検討していません" : "検討中") : statusText)
-            .font(.caption).foregroundStyle(.secondary)
-            .accessibilityIdentifier("analysis-status")
+          Label {
+            if let engineName = model.engines.selectedEngineName {
+              Text("選択中のエンジン: \(engineName)")
+            } else {
+              Text("未接続 — 接続設定を開いてエンジン一覧を取得してください。")
+            }
+          } icon: {
+            Image(systemName: model.engines.hasSelectedEngine ? "checkmark.circle" : "link")
+          }
+          .font(.subheadline)
+          .foregroundStyle(.secondary)
+          .accessibilityIdentifier("analysis-connection-status")
+          DisclosureGroup("接続設定", isExpanded: $showSetup) {
+            EngineConnectionSection(engines: model.engines, focusedInput: $focusedInput)
+          }
+          Text(
+            statusText.isEmpty
+              ? (candidates.isEmpty ? "検討していません" : "検討中") : statusText
+          )
+          .font(.caption).foregroundStyle(.secondary)
+          .accessibilityIdentifier("analysis-status")
           if candidates.isEmpty {
             Text("候補手と読み筋はここに表示されます。")
               .font(.caption)
@@ -77,6 +104,10 @@ struct CandidatePanelView: View {
         try? await Task.sleep(for: .milliseconds(250))
         guard !Task.isCancelled else { return }
         withAnimation(.default) { proxy.scrollTo(input, anchor: .bottom) }
+      }
+      .onAppear { showSetup = !model.engines.hasSelectedEngine }
+      .onChange(of: model.engines.hasSelectedEngine) { _, isSelected in
+        if !isSelected { showSetup = true }
       }
     }
   }

@@ -18,6 +18,24 @@ final class WorkspaceEngines {
   var remoteProfileID: String?
   private(set) var isLoading = false
   private(set) var message: String?
+  var startErrorMessage: String?
+
+  var hasSelectedEngine: Bool {
+    #if os(macOS)
+      if !useRemote { return localProfileID != nil }
+    #endif
+    return remoteProfileID != nil
+  }
+
+  var selectedEngineName: String? {
+    #if os(macOS)
+      if !useRemote {
+        return localProfiles.first(where: { $0.id == localProfileID })?.displayName
+      }
+    #endif
+    return remoteProfiles.first(where: { $0.id == remoteProfileID })?.displayName
+      ?? remoteProfileID
+  }
 
   private let tokenStore = KeychainRemoteTokenStore()
   /// Tokens the keychain refused to store (e.g. an unsigned build); kept until the app quits.
