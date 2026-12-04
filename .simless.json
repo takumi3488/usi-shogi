@@ -1,14 +1,22 @@
 {
-  "appTarget" : "UsiShogi",
-  "device" : "iphone",
-  "kitDir" : "UsiShogi\/Simless",
-  "packages" : [
+  "appTarget": "UsiShogi",
+  "device": "iphone",
+  "kitDir": "UsiShogi/Simless",
+  "packages": [
     "UsiShogiPackage"
   ],
-  "project" : "UsiShogi.xcodeproj",
-  "scheme" : "UsiShogiSimless",
-  "sourceDirs" : [
+  "project": "UsiShogi.xcodeproj",
+  "scheme": "UsiShogiSimless",
+  "sourceDirs": [
     "UsiShogi"
   ],
-  "testTarget" : ""
+  "testTarget": "",
+  "tests": {
+    "simulatorOnly": {
+      "UsiShogiUITests/UsiShogiUITests/testPasteButtonFillsPositionInput": "simulator only: PasteButton is system UI that the Mac host does not draw",
+      "UsiShogiUITests/UsiShogiUITests/testPositionInputAndPasteControlStayVisibleAboveKeyboard": "simulator only: PasteButton is system UI that the Mac host does not draw",
+      "UsiShogiUITests/UsiShogiUITests/testBoardAndWorkspacePanelsStayReachableAfterRotation": "simulator only: device rotation",
+      "UsiShogiUITests/UsiShogiUITests/testSoundEffectsCanBeTurnedOffInSettings": "simulator only: the simless iPad host does not flip a Form toggle by tap"
+    }
+  }
 }

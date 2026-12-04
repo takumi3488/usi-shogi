@@ -51,7 +51,7 @@ final class WorkspaceEngines {
     do {
       let address = try endpoint()
       let token = try credential(for: address)
-      let profiles = try await RemoteEngineDirectory().listEngines(baseURL: address, token: token)
+      let profiles = try await listEngines(baseURL: address, token: token)
       guard try endpoint() == address else { return }
       try tokenStore.save(token, for: address.absoluteString)
       tokenDraft = ""
@@ -95,10 +95,36 @@ final class WorkspaceEngines {
     } else {
       throw ConfigurationError.noProfile
     }
-    let client = try RemoteEngineClient.connect(profile: profile, token: token)
+    let client = try connect(profile: profile, token: token)
     defaults.set(profile.id, forKey: Self.profileKey)
     return (client, forAnalysis ? 3 : nil)
   }
+
+  private func listEngines(baseURL: URL, token: String) async throws -> [RemoteEngineProfile] {
+    #if DEBUG
+      if Self.usesUITestEngine {
+        return [
+          RemoteEngineProfile(
+            profileID: UITestEngineClient.profile.id,
+            displayName: UITestEngineClient.profile.name, baseURL: baseURL)
+        ]
+      }
+    #endif
+    return try await RemoteEngineDirectory().listEngines(baseURL: baseURL, token: token)
+  }
+
+  private func connect(profile: RemoteEngineProfile, token: String) throws -> any EngineClient {
+    #if DEBUG
+      if Self.usesUITestEngine { return UITestEngineClient() }
+    #endif
+    return try RemoteEngineClient.connect(profile: profile, token: token)
+  }
+
+  #if DEBUG
+    private static var usesUITestEngine: Bool {
+      ProcessInfo.processInfo.arguments.contains(UITestEngineClient.launchArgument)
+    }
+  #endif
 
   private func endpoint() throws -> URL {
     let input = remoteAddress.trimmingCharacters(in: .whitespacesAndNewlines)
