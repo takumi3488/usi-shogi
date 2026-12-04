@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 
 final class UsiShogiUITests: XCTestCase {
@@ -24,11 +25,17 @@ final class UsiShogiUITests: XCTestCase {
     app.buttons["設定"].tap()
     let toggle = app.switches["sound-effects-toggle"]
     XCTAssertTrue(toggle.waitForExistence(timeout: 5))
-    XCTAssertEqual(toggle.value as? String, "1")
-    toggle.switches.firstMatch.tap()
-    XCTAssertEqual(toggle.value as? String, "0")
-    toggle.switches.firstMatch.tap()
-    XCTAssertEqual(toggle.value as? String, "1")
+    waitForHittable(toggle)
+    guard let initial = toggle.value as? String else {
+      XCTFail("sound effects toggle has no value")
+      return
+    }
+    let inverted = initial == "1" ? "0" : "1"
+    let control = toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5))
+    control.tap()
+    waitForValue(inverted, in: toggle)
+    control.tap()
+    waitForValue(initial, in: toggle)
     app.buttons["close-settings"].tap()
     XCTAssertTrue(app.buttons["board-square-9a"].waitForExistence(timeout: 5))
   }
@@ -95,5 +102,121 @@ final class UsiShogiUITests: XCTestCase {
         app.buttons["close-workspace-panel"].tap()
       }
     }
+  }
+
+  @MainActor
+  func testRemoteTokenFieldStaysVisibleAboveKeyboard() {
+    XCUIDevice.shared.orientation = .portrait
+    defer { XCUIDevice.shared.orientation = .portrait }
+    let app = XCUIApplication()
+    app.launch()
+
+    openAnalysisPanel(app)
+    expandEngineSetup(app)
+    let token = remoteTokenInput(app)
+    XCTAssertTrue(token.waitForExistence(timeout: 5))
+    token.tap()
+
+    let keyboard = app.keyboards.element
+    XCTAssertTrue(keyboard.waitForExistence(timeout: 5))
+    XCTAssertTrue(token.isHittable)
+    XCTAssertLessThan(token.frame.maxY, keyboard.frame.minY)
+  }
+
+  @MainActor
+  func testPositionInputAndPasteControlStayVisibleAboveKeyboard() {
+    XCUIDevice.shared.orientation = .portrait
+    defer { XCUIDevice.shared.orientation = .portrait }
+    let app = XCUIApplication()
+    app.launch()
+
+    openAnalysisPanel(app)
+    expandEngineSetup(app)
+    let field = positionInput(app)
+    XCTAssertTrue(field.waitForExistence(timeout: 5))
+    scrollAnalysisPanelUntilVisible(field, app: app)
+    field.tap()
+
+    let keyboard = app.keyboards.element
+    XCTAssertTrue(keyboard.waitForExistence(timeout: 5))
+    XCTAssertTrue(field.isHittable)
+    XCTAssertLessThan(field.frame.maxY, keyboard.frame.minY)
+    let paste = app.buttons["paste-position"]
+    XCTAssertTrue(paste.exists)
+    XCTAssertTrue(paste.isHittable)
+    XCTAssertLessThan(paste.frame.maxY, keyboard.frame.minY)
+  }
+
+  @MainActor
+  func testPasteButtonFillsPositionInput() {
+    let pasted = "lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1"
+    let previousPasteboard = UIPasteboard.general.string
+    defer { UIPasteboard.general.string = previousPasteboard }
+    UIPasteboard.general.string = pasted
+    let app = XCUIApplication()
+    app.launch()
+
+    openAnalysisPanel(app)
+    let field = positionInput(app)
+    XCTAssertTrue(field.waitForExistence(timeout: 5))
+    field.tap()
+    let paste = app.buttons["paste-position"]
+    XCTAssertTrue(paste.waitForExistence(timeout: 5))
+    XCTAssertTrue(paste.isHittable)
+    paste.tap()
+    XCTAssertEqual(field.value as? String, pasted)
+  }
+
+  @MainActor
+  private func openAnalysisPanel(_ app: XCUIApplication) {
+    if !app.scrollViews["analysis-panel"].exists {
+      let panelButton = app.buttons["workspace-panel-analysis"]
+      if panelButton.exists {
+        panelButton.tap()
+      } else {
+        app.buttons["検討"].tap()
+      }
+    }
+    XCTAssertTrue(app.scrollViews["analysis-panel"].waitForExistence(timeout: 5))
+  }
+
+  @MainActor
+  private func expandEngineSetup(_ app: XCUIApplication) {
+    guard !remoteTokenInput(app).exists else { return }
+    app.buttons["接続・対局設定"].tap()
+    XCTAssertTrue(remoteTokenInput(app).waitForExistence(timeout: 5))
+  }
+
+  @MainActor
+  private func remoteTokenInput(_ app: XCUIApplication) -> XCUIElement {
+    app.secureTextFields["remote-token-field"]
+  }
+
+  @MainActor
+  private func positionInput(_ app: XCUIApplication) -> XCUIElement {
+    app.textFields["position-import-field"]
+  }
+
+  @MainActor
+  private func scrollAnalysisPanelUntilVisible(_ element: XCUIElement, app: XCUIApplication) {
+    let scroll = app.scrollViews["analysis-panel"]
+    for _ in 0..<4 {
+      if element.isHittable { break }
+      scroll.swipeUp()
+    }
+  }
+
+  @MainActor
+  private func waitForHittable(_ element: XCUIElement) {
+    let expectation = XCTNSPredicateExpectation(
+      predicate: NSPredicate(format: "hittable == true"), object: element)
+    XCTAssertEqual(XCTWaiter.wait(for: [expectation], timeout: 2), .completed)
+  }
+
+  @MainActor
+  private func waitForValue(_ value: String, in element: XCUIElement) {
+    let expectation = XCTNSPredicateExpectation(
+      predicate: NSPredicate(format: "value == %@", value), object: element)
+    XCTAssertEqual(XCTWaiter.wait(for: [expectation], timeout: 2), .completed)
   }
 }

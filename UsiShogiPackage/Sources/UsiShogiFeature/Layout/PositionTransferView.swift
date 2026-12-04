@@ -2,6 +2,7 @@ import SwiftUI
 
 struct PositionTransferView: View {
   @Bindable var model: ShogiSessionModel
+  let focusedInput: FocusState<WorkspaceInput?>.Binding
 
   var body: some View {
     VStack(alignment: .leading, spacing: 8) {
@@ -20,12 +21,13 @@ struct PositionTransferView: View {
         }
         .accessibilityIdentifier("copy-usi-position")
       }
-      TextField("SFEN または position …", text: $model.pastedPositionText, axis: .vertical)
-        .lineLimit(1...3)
-        .textFieldStyle(.roundedBorder)
-        .frame(minHeight: 44)
-        .accessibilityIdentifier("position-import-field")
-      HStack {
+      HStack(alignment: .bottom, spacing: 8) {
+        TextField("SFEN または position …", text: $model.pastedPositionText, axis: .vertical)
+          .lineLimit(1...3)
+          .textFieldStyle(.roundedBorder)
+          .frame(minHeight: 44)
+          .focused(focusedInput, equals: .positionImport)
+          .accessibilityIdentifier("position-import-field")
         PasteButton(payloadType: String.self) { values in
           if let value = values.first { model.pastedPositionText = value }
         }
@@ -33,16 +35,15 @@ struct PositionTransferView: View {
         .accessibilityLabel("貼り付け")
         .frame(minHeight: 44)
         .accessibilityIdentifier("paste-position")
-        Button {
-          model.importPositionText()
-        } label: {
-          Text("局面を読み込む").frame(minHeight: 44).contentShape(Rectangle())
-        }
-        .buttonStyle(.borderedProminent)
-        .accessibilityIdentifier("import-position")
       }
+      Button {
+        model.importPositionText()
+      } label: {
+        Text("局面を読み込む").frame(minHeight: 44).contentShape(Rectangle())
+      }
+      .buttonStyle(.borderedProminent)
+      .accessibilityIdentifier("import-position")
     }
     .frame(maxWidth: .infinity, alignment: .leading)
-    .accessibilityIdentifier("position-transfer")
   }
 }

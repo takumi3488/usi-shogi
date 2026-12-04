@@ -2,6 +2,7 @@ import SwiftUI
 
 struct RecordInspectorView: View {
   @Bindable var model: ShogiSessionModel
+  @FocusState private var focusedInput: WorkspaceInput?
   let exportCSA: () -> Void
 
   var body: some View {
@@ -12,7 +13,7 @@ struct RecordInspectorView: View {
       CandidatePanelView(model: model)
         .frame(height: 220)
       Divider()
-      PositionTransferView(model: model)
+      PositionTransferView(model: model, focusedInput: $focusedInput)
       Button(action: exportCSA) {
         Label("CSAで書き出す…", systemImage: "square.and.arrow.up")
           .frame(minHeight: 44).contentShape(Rectangle())
