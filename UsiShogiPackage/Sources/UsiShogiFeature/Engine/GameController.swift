@@ -163,10 +163,11 @@ public final class GameController {
   public func checkTimeout(at instant: Game.Instant? = nil) async {
     guard var game, game.result == nil else { return }
     game.checkTimeout(at: instant ?? now())
+    // Called every timer tick: assign only on timeout so observers (the game bar and its menu)
+    // are not invalidated many times a second.
+    guard game.result != nil else { return }
     self.game = game
-    if game.result != nil {
-      await finishDecidedGame()
-    }
+    await finishDecidedGame()
   }
 
   public func navigate(to node: RecordNode.ID) {
