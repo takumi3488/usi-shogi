@@ -10,11 +10,13 @@ final class StartDiscoverabilityUITests: XCTestCase {
   func testStartingAnalysisWithoutConnectionExplainsWhatIsMissingInPanel() {
     let app = launch()
     openAnalysis(app)
+    attachScreenshot(app, named: "analysis-before-start")
     tapStartAnalysis(app)
     let hint = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "URL"))
       .firstMatch
     XCTAssertTrue(hint.waitForExistence(timeout: 5))
     XCTAssertTrue(hint.isHittable, "the reason must be visible where the user tapped")
+    attachScreenshot(app, named: "analysis-start-error")
   }
 
   @MainActor
@@ -35,6 +37,7 @@ final class StartDiscoverabilityUITests: XCTestCase {
     XCTAssertEqual(XCTWaiter.wait(for: [hittable], timeout: 5), .completed)
     play(app, "7g", "7f")
     XCTAssertTrue(app.staticTexts["1手目"].waitForExistence(timeout: 5))
+    attachScreenshot(app, named: "game-board-after-move")
   }
 
   @MainActor
@@ -43,5 +46,13 @@ final class StartDiscoverabilityUITests: XCTestCase {
     let gamePanel = app.buttons["workspace-panel-game"]
     XCTAssertTrue(gamePanel.waitForExistence(timeout: 5))
     XCTAssertTrue(gamePanel.isHittable)
+  }
+
+  @MainActor
+  private func attachScreenshot(_ app: XCUIApplication, named name: String) {
+    let attachment = XCTAttachment(screenshot: app.screenshot())
+    attachment.name = name
+    attachment.lifetime = .keepAlways
+    add(attachment)
   }
 }
