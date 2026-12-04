@@ -152,6 +152,12 @@ final class WorkspaceEngines {
     let draft = tokenDraft.trimmingCharacters(in: .whitespacesAndNewlines)
     if !draft.isEmpty { return draft }
     if let token = unsavedTokens[address.absoluteString] { return token }
+    #if DEBUG
+      // Real-API UI tests pass the token here so it is never typed (and logged) by XCTest.
+      if let token = ProcessInfo.processInfo.environment["UI_TEST_API_TOKEN"], !token.isEmpty {
+        return token
+      }
+    #endif
     guard let token = try tokenStore.token(for: address.absoluteString), !token.isEmpty else {
       throw ConfigurationError.noToken
     }

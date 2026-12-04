@@ -1,8 +1,9 @@
 import XCTest
 
 /// End-to-end against the real home JSON API. Runs only when `USI_JSON_API_URL` and
-/// `USI_JSON_API_TOKEN` are set for the test runner (never in CI); the token is typed into the
-/// app and never logged. The server allows one session at a time, so run these one by one
+/// `USI_JSON_API_TOKEN` are set for the test runner (never in CI). The token reaches the app
+/// through its launch environment, not `typeText`, so it never lands in XCTest activity logs.
+/// The server allows one session at a time, so run these one by one
 /// (`simless test ui --jobs 1 UsiShogiUITests/RealEngineAPIUITests`).
 final class RealEngineAPIUITests: XCTestCase {
   private var address = ""
@@ -22,9 +23,9 @@ final class RealEngineAPIUITests: XCTestCase {
 
   @MainActor
   func testRealAnalysisShowsMultiPV() {
-    let app = launch(arguments: [])
+    let app = launchWithToken()
     openAnalysis(app)
-    connect(app, url: address, token: token, engine: engine, timeout: 20)
+    connect(app, url: address, token: "", engine: engine, timeout: 20)
     tapStartAnalysis(app)
     for line in 1...3 {
       XCTAssertTrue(
@@ -36,22 +37,22 @@ final class RealEngineAPIUITests: XCTestCase {
 
   @MainActor
   func testRealGameEngineRepliesToHumanMove() {
-    let app = launch(arguments: [])
+    let app = launchWithToken()
     openAnalysis(app)
-    connect(app, url: address, token: token, engine: engine, timeout: 20)
+    connect(app, url: address, token: "", engine: engine, timeout: 20)
     startGame(app, opponent: "エンジンが後手")
     closePanel(app)
     XCTAssertTrue(app.staticTexts["対局中"].waitForExistence(timeout: 30), "engine ready")
     play(app, "7g", "7f")
-    XCTAssertTrue(app.staticTexts["2手目"].waitForExistence(timeout: 30), "engine reply")
+    XCTAssertTrue(app.staticTexts["2手目"].waitForExistence(timeout: 60), "engine reply")
     abortGame(app)
   }
 
   @MainActor
   func testRealGameStartsRightAfterAnalysis() {
-    let app = launch(arguments: [])
+    let app = launchWithToken()
     openAnalysis(app)
-    connect(app, url: address, token: token, engine: engine, timeout: 20)
+    connect(app, url: address, token: "", engine: engine, timeout: 20)
     tapStartAnalysis(app)
     XCTAssertTrue(
       app.descendants(matching: .any)["analysis-candidate-1"].waitForExistence(timeout: 30))
@@ -59,8 +60,13 @@ final class RealEngineAPIUITests: XCTestCase {
     closePanel(app)
     XCTAssertTrue(app.staticTexts["対局中"].waitForExistence(timeout: 30), "engine ready")
     play(app, "7g", "7f")
-    XCTAssertTrue(app.staticTexts["2手目"].waitForExistence(timeout: 30), "engine reply")
+    XCTAssertTrue(app.staticTexts["2手目"].waitForExistence(timeout: 60), "engine reply")
     abortGame(app)
+  }
+
+  @MainActor
+  private func launchWithToken() -> XCUIApplication {
+    launch(arguments: [], environment: ["UI_TEST_API_TOKEN": token])
   }
 
   @MainActor

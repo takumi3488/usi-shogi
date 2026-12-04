@@ -3,11 +3,14 @@ import XCTest
 /// Steps shared by the engine flow tests (fake engine and real home API).
 extension XCTestCase {
   @MainActor
-  func launch(arguments: [String] = ["--ui-test-fake-engine"]) -> XCUIApplication {
+  func launch(
+    arguments: [String] = ["--ui-test-fake-engine"], environment: [String: String] = [:]
+  ) -> XCUIApplication {
     // A rotation test may leave the simulator in landscape; these flows assume portrait.
     XCUIDevice.shared.orientation = .portrait
     let app = XCUIApplication()
     app.launchArguments = arguments
+    app.launchEnvironment = environment
     app.launch()
     return app
   }
@@ -54,10 +57,14 @@ extension XCTestCase {
       url.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count))
     }
     url.typeText(address)
-    let token = app.secureTextFields["remote-token-field"]
-    token.tap()
-    // Return closes the keyboard so the controls below stay reachable on a real iPhone.
-    token.typeText(secret + "\n")
+    if secret.isEmpty {
+      url.typeText("\n")
+    } else {
+      let token = app.secureTextFields["remote-token-field"]
+      token.tap()
+      // Return closes the keyboard so the controls below stay reachable on a real iPhone.
+      token.typeText(secret + "\n")
+    }
     app.buttons["エンジン一覧を取得"].tap()
     XCTAssertTrue(
       app.buttons.containing(NSPredicate(format: "label CONTAINS %@", engine)).firstMatch
