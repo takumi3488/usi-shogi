@@ -8,7 +8,7 @@ final class GameInputFeedbackUITests: XCTestCase {
   @MainActor
   func testEngineThinkingExplainsInputAndAllowsMoveAfterReply() {
     let app = launch(
-      arguments: ["--ui-test-fake-engine", "--ui-test-fake-engine-think-ms", "5000"])
+      arguments: ["--ui-test-fake-engine", "--ui-test-fake-engine-think-ms", "3000"])
     XCTAssertTrue(app.buttons["board-square-5i"].waitForExistence(timeout: 15))
     openAnalysis(app)
     connect(app)
@@ -32,9 +32,8 @@ final class GameInputFeedbackUITests: XCTestCase {
   @MainActor
   func testPreparingEngineExplainsInputAndDoesNotSelectOrSubmit() {
     let app = launch(
-      // Keep both XCTest taps within the preparing window on Simulator.
       arguments: [
-        "--ui-test-fake-engine", "--ui-test-fake-engine-ready-ms", "8000",
+        "--ui-test-fake-engine", "--ui-test-fake-engine-ready-ms", "3000",
         "--ui-test-fake-engine-think-ms", "3000",
       ])
     XCTAssertTrue(app.buttons["board-square-5i"].waitForExistence(timeout: 15))
