@@ -29,7 +29,7 @@ final class GameInputFeedbackUITests: XCTestCase {
   @MainActor
   func testPreparingEngineExplainsInputAndDoesNotSelectOrSubmit() {
     let app = launch(
-      arguments: ["--ui-test-fake-engine", "--ui-test-fake-engine-ready-ms", "5000"])
+      arguments: ["--ui-test-fake-engine", "--ui-test-fake-engine-ready-ms", "3000"])
     openAnalysis(app)
     connect(app)
     startGame(app, opponent: "エンジンが後手")

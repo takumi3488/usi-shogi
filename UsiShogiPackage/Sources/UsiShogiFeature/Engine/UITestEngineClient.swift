@@ -15,6 +15,7 @@
     private let continuation: AsyncStream<EngineClientEvent>.Continuation
     private let readyDelay: Duration
     private let thinkDelay: Duration
+    private var readyTask: Task<Void, Never>?
     private var multiPV = 1
     private var activeSearch: (id: String, position: Position)?
 
@@ -27,8 +28,20 @@
     }
 
     func prepare() async {
-      try? await Task.sleep(for: readyDelay)
-      emitReady()
+      guard readyDelay > .zero else {
+        emitReady()
+        return
+      }
+      readyTask?.cancel()
+      readyTask = Task {
+        do {
+          try await Task.sleep(for: readyDelay)
+        } catch {
+          return
+        }
+        guard !Task.isCancelled else { return }
+        emitReady()
+      }
     }
 
     func setOptions(_ values: [String: String]) async {
@@ -73,6 +86,8 @@
     func gameover(_ result: USIGameover) async {}
 
     func quit() async {
+      readyTask?.cancel()
+      readyTask = nil
       activeSearch = nil
       continuation.finish()
     }
