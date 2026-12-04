@@ -12,7 +12,7 @@ final class GameInputFeedbackUITests: XCTestCase {
     openAnalysis(app)
     connect(app)
     startGame(app, opponent: "エンジンが先手")
-    closePanel(app)
+    closePanelForDelayedEngine(app)
 
     XCTAssertTrue(app.staticTexts["エンジン思考中"].waitForExistence(timeout: 2))
     app.buttons["board-square-3c"].tap()
