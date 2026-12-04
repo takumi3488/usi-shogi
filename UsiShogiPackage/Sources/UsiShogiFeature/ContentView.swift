@@ -89,9 +89,8 @@ public struct ContentView: View {
   #if !os(macOS)
     private var mobileWorkspace: some View {
       GeometryReader { geometry in
-        if geometry.size.width >= 950 && geometry.size.width > geometry.size.height
-          && geometry.size.height >= 550
-        {
+        let layoutHeight = geometry.size.height + geometry.safeAreaInsets.bottom
+        if geometry.size.width >= 950 && geometry.size.width > layoutHeight && layoutHeight >= 550 {
           WideWorkspaceView(
             model: model, presentedPanel: $presentedPanel, exportCSA: beginCSAExport)
         } else {

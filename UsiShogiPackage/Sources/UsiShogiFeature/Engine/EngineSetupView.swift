@@ -4,6 +4,7 @@ import SwiftUI
 struct EngineSetupView: View {
   @Bindable var model: ShogiSessionModel
   @Bindable var engines: WorkspaceEngines
+  let focusedInput: FocusState<WorkspaceInput?>.Binding
   @State private var opponent = Opponent.human
   @State private var mainMinutes = 10
   @State private var byoyomiSeconds = 30
@@ -44,6 +45,9 @@ struct EngineSetupView: View {
       if engines.useRemote {
         TextField("自宅 API の URL（https://）", text: $engines.remoteAddress)
           .textFieldStyle(.roundedBorder)
+          .focused(focusedInput, equals: .remoteURL)
+          .accessibilityIdentifier("remote-url-field")
+          .id(WorkspaceInput.remoteURL)
           #if os(iOS)
             .keyboardType(.URL)
             .textInputAutocapitalization(.never)
@@ -51,6 +55,9 @@ struct EngineSetupView: View {
           #endif
         SecureField("API トークン（保存済みなら空欄）", text: $engines.tokenDraft)
           .textFieldStyle(.roundedBorder)
+          .focused(focusedInput, equals: .remoteToken)
+          .accessibilityIdentifier("remote-token-field")
+          .id(WorkspaceInput.remoteToken)
           #if os(iOS)
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
