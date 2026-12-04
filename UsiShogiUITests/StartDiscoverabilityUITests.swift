@@ -8,7 +8,9 @@ final class StartDiscoverabilityUITests: XCTestCase {
 
   @MainActor
   func testStartingAnalysisWithoutConnectionExplainsWhatIsMissingInPanel() {
-    let app = launch()
+    let app = launch(arguments: [
+      "--ui-test-fake-engine", "-remote-engine-address", "", "-remote-engine-profile", "",
+    ])
     openAnalysis(app)
     attachScreenshot(app, named: "analysis-before-start")
     tapStartAnalysis(app)

@@ -188,7 +188,7 @@ final class UsiShogiUITests: XCTestCase {
   @MainActor
   private func expandEngineSetup(_ app: XCUIApplication) {
     guard !remoteTokenInput(app).exists else { return }
-    app.buttons["接続・対局設定"].tap()
+    app.buttons["接続設定"].tap()
     XCTAssertTrue(remoteTokenInput(app).waitForExistence(timeout: 5))
   }
 
