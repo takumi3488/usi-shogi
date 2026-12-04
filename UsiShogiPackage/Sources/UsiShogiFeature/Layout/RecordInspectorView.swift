@@ -21,6 +21,7 @@ struct RecordInspectorView: View {
       .accessibilityIdentifier("export-csa")
     }
     .padding(10)
+    .accessibilityElement(children: .contain)
     .accessibilityIdentifier("record-inspector")
   }
 }

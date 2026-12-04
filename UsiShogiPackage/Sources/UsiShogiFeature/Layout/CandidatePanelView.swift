@@ -59,6 +59,7 @@ struct CandidatePanelView: View {
               .padding(8)
               .frame(maxWidth: .infinity, alignment: .leading)
               .background(.quaternary, in: RoundedRectangle(cornerRadius: 8))
+              .accessibilityElement(children: .contain)
               .accessibilityIdentifier("analysis-candidate-\(candidate.multipv)")
             }
           }

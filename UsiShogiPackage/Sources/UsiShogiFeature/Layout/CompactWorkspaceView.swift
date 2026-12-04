@@ -22,6 +22,7 @@ struct CompactWorkspaceView: View {
         .frame(width: max(172, availableSize.width * 0.24))
       }
       .padding(.horizontal, 4)
+      .accessibilityElement(children: .contain)
       .accessibilityIdentifier("compact-workspace")
     } else {
       if dynamicTypeSize.isAccessibilitySize || availableSize.height < 450 {
@@ -30,6 +31,7 @@ struct CompactWorkspaceView: View {
           .accessibilityIdentifier("compact-workspace")
       } else {
         stackedWorkspace(boardSide: nil)
+          .accessibilityElement(children: .contain)
           .accessibilityIdentifier("compact-workspace")
       }
     }
