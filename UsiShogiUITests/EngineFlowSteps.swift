@@ -4,6 +4,8 @@ import XCTest
 extension XCTestCase {
   @MainActor
   func launch(arguments: [String] = ["--ui-test-fake-engine"]) -> XCUIApplication {
+    // A rotation test may leave the simulator in landscape; these flows assume portrait.
+    XCUIDevice.shared.orientation = .portrait
     let app = XCUIApplication()
     app.launchArguments = arguments
     app.launch()

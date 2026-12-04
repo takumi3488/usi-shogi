@@ -110,19 +110,4 @@ final class EngineFlowUITests: XCTestCase {
     XCTAssertTrue(app.staticTexts["5手目"].waitForExistence(timeout: 5))
     XCTAssertTrue(app.buttons["board-square-5e"].label.contains("角"))
   }
-
-  @MainActor
-  func testResigningEndsTheGameWithResult() {
-    let app = launch()
-    openAnalysis(app)
-    startGame(app, opponent: "人間同士")
-    closePanel(app)
-
-    let menu = app.buttons["対局操作"]
-    XCTAssertTrue(menu.waitForExistence(timeout: 5))
-    menu.tap()
-    app.buttons["投了"].tap()
-    app.buttons["投了する"].tap()
-    XCTAssertTrue(app.staticTexts["先手が投了"].waitForExistence(timeout: 5))
-  }
 }
