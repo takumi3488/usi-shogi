@@ -24,12 +24,17 @@ final class GameInputFeedbackUITests: XCTestCase {
 
     play(app, "2c", "2d")
     XCTAssertTrue(app.staticTexts["4手目"].waitForExistence(timeout: 5), "human move after reply")
+
+    XCTAssertTrue(app.staticTexts["5手目"].waitForExistence(timeout: 12), "engine's next move")
   }
 
   @MainActor
   func testPreparingEngineExplainsInputAndDoesNotSelectOrSubmit() {
     let app = launch(
-      arguments: ["--ui-test-fake-engine", "--ui-test-fake-engine-ready-ms", "3000"])
+      arguments: [
+        "--ui-test-fake-engine", "--ui-test-fake-engine-ready-ms", "3000",
+        "--ui-test-fake-engine-think-ms", "3000",
+      ])
     openAnalysis(app)
     connect(app)
     startGame(app, opponent: "エンジンが後手")
@@ -44,7 +49,9 @@ final class GameInputFeedbackUITests: XCTestCase {
     XCTAssertTrue(app.staticTexts["0手目"].exists)
 
     XCTAssertTrue(app.staticTexts["対局中"].waitForExistence(timeout: 8))
-    play(app, "7g", "7f")
+    app.buttons["board-square-7g"].tap()
+    XCTAssertTrue(app.buttons["board-square-7g"].label.contains("選択中"))
+    app.buttons["board-square-7f"].tap()
     XCTAssertTrue(app.staticTexts["1手目"].waitForExistence(timeout: 5))
     XCTAssertTrue(app.staticTexts["2手目"].waitForExistence(timeout: 8), "engine reply")
   }
