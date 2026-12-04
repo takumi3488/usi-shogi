@@ -25,6 +25,7 @@ final class StartDiscoverabilityUITests: XCTestCase {
     let gamePanel = app.buttons["workspace-panel-game"]
     XCTAssertTrue(gamePanel.waitForExistence(timeout: 5))
     gamePanel.tap()
+    attachScreenshot(app, named: "game-panel-before-start")
 
     let start = app.buttons["start-game"]
     XCTAssertTrue(start.waitForExistence(timeout: 5))
@@ -46,6 +47,7 @@ final class StartDiscoverabilityUITests: XCTestCase {
     let gamePanel = app.buttons["workspace-panel-game"]
     XCTAssertTrue(gamePanel.waitForExistence(timeout: 5))
     XCTAssertTrue(gamePanel.isHittable)
+    attachScreenshot(app, named: "game-entry-main-screen")
   }
 
   @MainActor
