@@ -21,6 +21,10 @@ final class GameInputFeedbackUITests: XCTestCase {
     XCTAssertTrue(app.staticTexts["エンジンの手番です"].waitForExistence(timeout: 5))
     captureScreenshot(app, named: "engine-thinking-input-feedback")
     XCTAssertTrue(app.staticTexts["1手目"].waitForExistence(timeout: 30), "engine's opening move")
+    let notice = app.staticTexts["エンジンの手番です"]
+    let cleared = XCTNSPredicateExpectation(
+      predicate: NSPredicate(format: "exists == false"), object: notice)
+    XCTAssertEqual(XCTWaiter.wait(for: [cleared], timeout: 5), .completed, "stale notice")
     play(app, "3c", "3d")
     XCTAssertTrue(app.staticTexts["2手目"].waitForExistence(timeout: 5), "human move after reply")
   }

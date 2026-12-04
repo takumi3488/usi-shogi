@@ -78,6 +78,9 @@ struct LiveGameBar: View {
       .font(.caption)
       .accessibilityElement(children: .contain)
       .accessibilityIdentifier("live-game-bar")
+      .onChange(of: model.isGameInputBlocked) { _, blocked in
+        if !blocked { model.clearInputBlockingNotice() }
+      }
     }
   }
 

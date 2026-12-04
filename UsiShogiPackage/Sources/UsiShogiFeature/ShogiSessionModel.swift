@@ -172,16 +172,26 @@ public final class ShogiSessionModel {
 
   public var currentPosition: Position { record[currentNodeID].position }
 
+  private static let preparingNotice = "エンジンの準備ができるまでお待ちください"
+  private static let engineTurnNotice = "エンジンの手番です"
+
   private var gameInputBlockingMessage: String? {
     guard activeRecordID == liveRecordID, let controller = gameController else { return nil }
-    if controller.status == .starting { return "エンジンの準備ができるまでお待ちください" }
+    if controller.status == .starting { return Self.preparingNotice }
     guard controller.status == .playing, let game = controller.game,
       game.player(game.sideToMove) == .engine
     else { return nil }
-    return "エンジンの手番です"
+    return Self.engineTurnNotice
   }
 
   var isGameInputBlocked: Bool { gameInputBlockingMessage != nil }
+
+  /// Drops a "please wait" notice once the human may move again, so it does not linger.
+  func clearInputBlockingNotice() {
+    guard let statusText, [Self.preparingNotice, Self.engineTurnNotice].contains(statusText)
+    else { return }
+    self.statusText = nil
+  }
 
   public var lastMoveSquares: Set<Square> {
     guard let move = record[currentNodeID].move else { return [] }
@@ -299,13 +309,13 @@ public final class ShogiSessionModel {
   }
 
   public func selectSquare(_ square: Square) {
-    if let message = gameInputBlockingMessage {
-      statusText = message
-      return
-    }
     cursorSquare = square
     if annotationMode {
       addAnnotation(.init(kind: .square, from: square.usi))
+      return
+    }
+    if let message = gameInputBlockingMessage {
+      statusText = message
       return
     }
     if pendingPromotion != nil {
