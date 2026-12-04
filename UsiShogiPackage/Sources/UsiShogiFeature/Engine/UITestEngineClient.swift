@@ -16,6 +16,7 @@
     private let readyDelay: Duration
     private let thinkDelay: Duration
     private var readyTask: Task<Void, Never>?
+    private var searchTask: Task<Void, Never>?
     private var multiPV = 1
     private var activeSearch: (id: String, position: Position)?
 
@@ -69,9 +70,16 @@
                 nodes: 1000, principalVariation: [move.usi])))
         }
       case .normal:
-        try? await Task.sleep(for: thinkDelay)
-        guard activeSearch?.id == search.searchID else { return }
-        finish(search.searchID, stopped: false)
+        searchTask?.cancel()
+        searchTask = Task {
+          do {
+            try await Task.sleep(for: thinkDelay)
+          } catch {
+            return
+          }
+          guard activeSearch?.id == search.searchID else { return }
+          finish(search.searchID, stopped: false)
+        }
       case .ponder:
         break
       }
@@ -88,11 +96,15 @@
     func quit() async {
       readyTask?.cancel()
       readyTask = nil
+      searchTask?.cancel()
+      searchTask = nil
       activeSearch = nil
       continuation.finish()
     }
 
     private func finish(_ searchID: String, stopped: Bool) {
+      searchTask?.cancel()
+      searchTask = nil
       let move = activeSearch?.position.legalMoves().first
       activeSearch = nil
       continuation.yield(
