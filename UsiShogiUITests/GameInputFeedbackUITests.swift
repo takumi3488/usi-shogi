@@ -7,6 +7,7 @@ final class GameInputFeedbackUITests: XCTestCase {
 
   @MainActor
   func testEngineThinkingExplainsInputAndAllowsMoveAfterReply() {
+    // Leave time for Simulator accessibility taps during the engine search.
     let app = launch(
       arguments: ["--ui-test-fake-engine", "--ui-test-fake-engine-think-ms", "5000"])
     XCTAssertTrue(app.buttons["board-square-5i"].waitForExistence(timeout: 15))
