@@ -13,6 +13,13 @@ struct RecordInspectorView: View {
       CandidatePanelView(model: model)
         .frame(height: 220)
       Divider()
+      ScrollView {
+        EngineSetupView(model: model, engines: model.engines, focusedInput: $focusedInput)
+          .padding(.horizontal, 8)
+      }
+      .frame(maxHeight: 220)
+      .accessibilityIdentifier("game-setup")
+      Divider()
       PositionTransferView(model: model, focusedInput: $focusedInput)
       Button(action: exportCSA) {
         Label("CSAで書き出す…", systemImage: "square.and.arrow.up")

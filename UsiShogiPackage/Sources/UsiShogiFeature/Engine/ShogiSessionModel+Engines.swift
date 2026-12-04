@@ -35,9 +35,10 @@ extension ShogiSessionModel {
     let main = Int64(mainMinutes) * 60_000
     let byoyomi = Int64(byoyomiSeconds) * 1000
     guard main + byoyomi > 0 else {
-      statusText = "持ち時間または秒読みを設定してください。"
+      engines.startErrorMessage = "持ち時間または秒読みを設定してください。"
       return
     }
+    engines.startErrorMessage = nil
     isStartingEngine = true
     defer { isStartingEngine = false }
     await endAnalysis()
@@ -58,7 +59,7 @@ extension ShogiSessionModel {
         engineSide: engineSide,
         timeControl: TimeControl(mainMilliseconds: main, byoyomiMilliseconds: byoyomi))
     } catch {
-      statusText = error.localizedDescription
+      engines.startErrorMessage = error.localizedDescription
     }
   }
 
@@ -82,6 +83,7 @@ extension ShogiSessionModel {
 
   func beginAnalysis() async {
     guard !isStartingEngine, !isGameActive, analysisController == nil else { return }
+    engines.startErrorMessage = nil
     isStartingEngine = true
     defer { isStartingEngine = false }
     do {
@@ -89,7 +91,7 @@ extension ShogiSessionModel {
       analysisController = AnalysisController(
         client: connection.client, multiPV: connection.multiPV)
     } catch {
-      statusText = error.localizedDescription
+      engines.startErrorMessage = error.localizedDescription
     }
   }
 
