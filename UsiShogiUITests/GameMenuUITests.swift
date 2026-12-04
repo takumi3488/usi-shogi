@@ -21,5 +21,8 @@ final class GameMenuUITests: XCTestCase {
     resign.tap()
     app.buttons["投了する"].tap()
     XCTAssertTrue(app.staticTexts["先手が投了"].waitForExistence(timeout: 5))
+    let result = XCTAttachment(screenshot: app.screenshot())
+    result.lifetime = .keepAlways
+    add(result)
   }
 }
