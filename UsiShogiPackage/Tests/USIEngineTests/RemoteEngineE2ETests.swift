@@ -139,6 +139,19 @@ func remoteEngineRealServerRoundTrip() async throws {
   await client.gameover(.draw)
   await client.quit()
   try await log.save()
+
+  // The server allows one session, so this runs after the round trip instead of in parallel.
+  // Over a real network, cancelling with pings in flight makes URLSession call some pong
+  // handlers twice; before the fix this trapped on a double continuation resume.
+  for _ in 0..<6 {
+    let connection = URLSessionWebSocketConnection(url: socketURL, token: token)
+    try await Task.sleep(for: .seconds(1))
+    for _ in 0..<20 { Task { try? await connection.ping() } }
+    try await Task.sleep(for: .milliseconds(5))
+    await connection.close()
+    // Late duplicate handlers fire shortly after cancellation.
+    try await Task.sleep(for: .seconds(1))
+  }
 }
 
 private func remoteSocketURL(profile: RemoteEngineProfile) throws -> URL {

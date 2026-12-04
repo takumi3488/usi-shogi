@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 public protocol WebSocketConnection: Sendable {
   func send(text: String) async throws
@@ -34,7 +35,14 @@ public actor URLSessionWebSocketConnection: WebSocketConnection {
 
   public func ping() async throws {
     try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+      // sendPing may call its handler twice when the task is cancelled with a ping in flight.
+      let resumed = OSAllocatedUnfairLock(initialState: false)
       task.sendPing { error in
+        let isFirst = resumed.withLock { resumed in
+          defer { resumed = true }
+          return !resumed
+        }
+        guard isFirst else { return }
         if let error {
           continuation.resume(throwing: error)
         } else {
