@@ -20,6 +20,7 @@ final class GameInputFeedbackUITests: XCTestCase {
     XCTAssertTrue(app.staticTexts["エンジン思考中"].waitForExistence(timeout: 2))
     app.buttons["board-square-3g"].tap()
     XCTAssertTrue(app.staticTexts["エンジンの手番です"].waitForExistence(timeout: 2))
+    captureScreenshot(app, named: "engine-thinking-input-feedback")
     XCTAssertTrue(app.staticTexts["3手目"].waitForExistence(timeout: 12), "engine reply")
 
     play(app, "2c", "2d")
@@ -48,11 +49,21 @@ final class GameInputFeedbackUITests: XCTestCase {
     XCTAssertFalse(app.buttons["board-square-7g"].label.contains("選択中"))
     XCTAssertTrue(app.staticTexts["0手目"].exists)
 
+    captureScreenshot(app, named: "engine-preparing-input-feedback")
+
     XCTAssertTrue(app.staticTexts["対局中"].waitForExistence(timeout: 8))
     app.buttons["board-square-7g"].tap()
     XCTAssertTrue(app.buttons["board-square-7g"].label.contains("選択中"))
     app.buttons["board-square-7f"].tap()
     XCTAssertTrue(app.staticTexts["1手目"].waitForExistence(timeout: 5))
     XCTAssertTrue(app.staticTexts["2手目"].waitForExistence(timeout: 8), "engine reply")
+  }
+
+  @MainActor
+  private func captureScreenshot(_ app: XCUIApplication, named name: String) {
+    let attachment = XCTAttachment(screenshot: app.screenshot())
+    attachment.name = name
+    attachment.lifetime = .keepAlways
+    add(attachment)
   }
 }
