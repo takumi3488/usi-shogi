@@ -41,6 +41,7 @@ final class GameInputFeedbackUITests: XCTestCase {
     closePanelForDelayedEngine(app)
 
     XCTAssertTrue(app.staticTexts["エンジンの準備中"].waitForExistence(timeout: 3))
+    captureScreenshot(app, named: "engine-preparing-status")
     XCTAssertTrue(app.staticTexts["0手目"].exists)
     play(app, "7g", "7f")
     XCTAssertTrue(
