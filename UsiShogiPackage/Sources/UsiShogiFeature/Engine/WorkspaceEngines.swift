@@ -24,7 +24,8 @@ final class WorkspaceEngines {
     #if os(macOS)
       if !useRemote { return localProfileID != nil }
     #endif
-    return remoteProfileID != nil
+    guard let address = try? endpoint() else { return false }
+    return selectedRemoteEngine(at: address) != nil
   }
 
   var selectedEngineName: String? {
@@ -33,8 +34,19 @@ final class WorkspaceEngines {
         return localProfiles.first(where: { $0.id == localProfileID })?.displayName
       }
     #endif
-    return remoteProfiles.first(where: { $0.id == remoteProfileID })?.displayName
-      ?? remoteProfileID
+    guard let address = try? endpoint() else { return nil }
+    return selectedRemoteEngine(at: address)?.name
+  }
+
+  private func selectedRemoteEngine(at address: URL) -> (id: String, name: String)? {
+    guard let id = remoteProfileID, !id.isEmpty else { return nil }
+    if let profile = remoteProfiles.first(where: {
+      $0.id == id && $0.baseURL == address
+    }) {
+      return (id, profile.displayName)
+    }
+    guard defaults.string(forKey: Self.addressKey) == address.absoluteString else { return nil }
+    return (id, id)
   }
 
   private let tokenStore = KeychainRemoteTokenStore()

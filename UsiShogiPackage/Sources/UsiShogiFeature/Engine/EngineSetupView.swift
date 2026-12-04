@@ -57,6 +57,5 @@ struct EngineSetupView: View {
       }
     }
     .padding(.vertical, 6)
-    .onAppear { engines.reloadLocalProfiles() }
   }
 }
