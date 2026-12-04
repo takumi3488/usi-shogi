@@ -63,6 +63,7 @@ struct LiveGameBar: View {
         }
       }
       .font(.caption)
+      .accessibilityElement(children: .contain)
       .accessibilityIdentifier("live-game-bar")
     }
   }

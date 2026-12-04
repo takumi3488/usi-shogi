@@ -20,6 +20,8 @@ final class WorkspaceEngines {
   private(set) var message: String?
 
   private let tokenStore = KeychainRemoteTokenStore()
+  /// Tokens the keychain refused to store (e.g. an unsigned build); kept until the app quits.
+  private var unsavedTokens: [String: String] = [:]
   private let defaults: UserDefaults
   private static let addressKey = "remote-engine-address"
   private static let profileKey = "remote-engine-profile"
@@ -51,9 +53,16 @@ final class WorkspaceEngines {
     do {
       let address = try endpoint()
       let token = try credential(for: address)
-      let profiles = try await RemoteEngineDirectory().listEngines(baseURL: address, token: token)
+      let profiles = try await listEngines(baseURL: address, token: token)
       guard try endpoint() == address else { return }
-      try tokenStore.save(token, for: address.absoluteString)
+      let key = address.absoluteString
+      do {
+        try tokenStore.save(token, for: key)
+        unsavedTokens[key] = nil
+      } catch {
+        unsavedTokens[key] = token
+        message = "トークンを端末に保存できませんでした。アプリを閉じるまでは入力したトークンを使います。"
+      }
       tokenDraft = ""
       remoteProfiles = profiles
       if !profiles.contains(where: { $0.id == remoteProfileID }) {
@@ -95,10 +104,36 @@ final class WorkspaceEngines {
     } else {
       throw ConfigurationError.noProfile
     }
-    let client = try RemoteEngineClient.connect(profile: profile, token: token)
+    let client = try connect(profile: profile, token: token)
     defaults.set(profile.id, forKey: Self.profileKey)
     return (client, forAnalysis ? 3 : nil)
   }
+
+  private func listEngines(baseURL: URL, token: String) async throws -> [RemoteEngineProfile] {
+    #if DEBUG
+      if Self.usesUITestEngine {
+        return [
+          RemoteEngineProfile(
+            profileID: UITestEngineClient.profile.id,
+            displayName: UITestEngineClient.profile.name, baseURL: baseURL)
+        ]
+      }
+    #endif
+    return try await RemoteEngineDirectory().listEngines(baseURL: baseURL, token: token)
+  }
+
+  private func connect(profile: RemoteEngineProfile, token: String) throws -> any EngineClient {
+    #if DEBUG
+      if Self.usesUITestEngine { return UITestEngineClient() }
+    #endif
+    return try RemoteEngineClient.connect(profile: profile, token: token)
+  }
+
+  #if DEBUG
+    private static var usesUITestEngine: Bool {
+      ProcessInfo.processInfo.arguments.contains(UITestEngineClient.launchArgument)
+    }
+  #endif
 
   private func endpoint() throws -> URL {
     let input = remoteAddress.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -116,6 +151,13 @@ final class WorkspaceEngines {
   private func credential(for address: URL) throws -> String {
     let draft = tokenDraft.trimmingCharacters(in: .whitespacesAndNewlines)
     if !draft.isEmpty { return draft }
+    if let token = unsavedTokens[address.absoluteString] { return token }
+    #if DEBUG
+      // Real-API UI tests pass the token here so it is never typed (and logged) by XCTest.
+      if let token = ProcessInfo.processInfo.environment["UI_TEST_API_TOKEN"], !token.isEmpty {
+        return token
+      }
+    #endif
     guard let token = try tokenStore.token(for: address.absoluteString), !token.isEmpty else {
       throw ConfigurationError.noToken
     }

@@ -1,0 +1,113 @@
+import XCTest
+
+/// User flows against the in-app stand-in for the home JSON API (`--ui-test-fake-engine`):
+/// connecting, analysis, and games. Runs on iPhone and iPad (`simless test ui --device iphone,ipad`).
+final class EngineFlowUITests: XCTestCase {
+  override func setUp() {
+    continueAfterFailure = false
+  }
+
+  @MainActor
+  func testAnalysisStartsAfterFetchingEnginesAndShowsMultiPV() {
+    let app = launch()
+    openAnalysis(app)
+    connect(app)
+    tapStartAnalysis(app)
+
+    for line in 1...3 {
+      XCTAssertTrue(
+        app.descendants(matching: .any)["analysis-candidate-\(line)"].waitForExistence(timeout: 5),
+        "candidate \(line)")
+    }
+  }
+
+  @MainActor
+  func testStartAnalysisButtonIsVisibleWithoutExpandingSettings() {
+    let app = launch()
+    openAnalysis(app)
+    let start = app.buttons["start-analysis"]
+    XCTAssertTrue(start.waitForExistence(timeout: 5))
+    XCTAssertTrue(start.isHittable)
+    XCTAssertTrue(start.isEnabled)
+  }
+
+  @MainActor
+  func testAnalysisFollowsMovesPlayedOnTheBoard() {
+    let app = launch()
+    openAnalysis(app)
+    connect(app)
+    tapStartAnalysis(app)
+    XCTAssertTrue(
+      app.descendants(matching: .any)["analysis-candidate-1"].waitForExistence(timeout: 5))
+    let before = candidateText(app, 1)
+    closePanel(app)
+
+    play(app, "7g", "7f")
+    XCTAssertTrue(app.staticTexts["1手目"].waitForExistence(timeout: 5))
+
+    openAnalysis(app)
+    var after = ""
+    for _ in 0..<25 {
+      after = candidateText(app, 1)
+      if !after.isEmpty && after != before { break }
+      usleep(200_000)
+    }
+    XCTAssertNotEqual(after, before, "candidates must follow the new position")
+    XCTAssertFalse(after.isEmpty)
+  }
+
+  @MainActor
+  func testStoppingAnalysisLetsItStartAgain() {
+    let app = launch()
+    openAnalysis(app)
+    connect(app)
+    tapStartAnalysis(app)
+    XCTAssertTrue(
+      app.descendants(matching: .any)["analysis-candidate-1"].waitForExistence(timeout: 5))
+
+    app.buttons["検討を停止"].tap()
+    tapStartAnalysis(app)
+    XCTAssertTrue(
+      app.descendants(matching: .any)["analysis-candidate-1"].waitForExistence(timeout: 5))
+  }
+
+  @MainActor
+  func testHumanVersusEngineGameAcceptsMovesAndEngineReplies() {
+    let app = launch()
+    openAnalysis(app)
+    connect(app)
+    startGame(app, opponent: "エンジンが後手")
+    closePanel(app)
+
+    XCTAssertTrue(app.descendants(matching: .any)["live-game-bar"].waitForExistence(timeout: 5))
+    play(app, "7g", "7f")
+    XCTAssertTrue(app.staticTexts["2手目"].waitForExistence(timeout: 5), "engine reply")
+    XCTAssertTrue(app.staticTexts["先手番"].exists)
+  }
+
+  @MainActor
+  func testGameWithPromotionCaptureAndDrop() {
+    let app = launch()
+    openAnalysis(app)
+    startGame(app, opponent: "人間同士")
+    closePanel(app)
+
+    play(app, "7g", "7f")
+    play(app, "3c", "3d")
+    play(app, "8h", "2b")
+    let promote = app.buttons["promote-yes"]
+    XCTAssertTrue(promote.waitForExistence(timeout: 5))
+    promote.tap()
+    XCTAssertTrue(app.staticTexts["3手目"].waitForExistence(timeout: 5))
+    XCTAssertTrue(app.buttons["board-square-2b"].label.contains("馬"))
+    play(app, "3a", "2b")
+    XCTAssertTrue(app.staticTexts["4手目"].waitForExistence(timeout: 5))
+
+    let bishop = app.buttons["hand-sente-bishop"]
+    XCTAssertTrue(bishop.waitForExistence(timeout: 5))
+    bishop.tap()
+    app.buttons["board-square-5e"].tap()
+    XCTAssertTrue(app.staticTexts["5手目"].waitForExistence(timeout: 5))
+    XCTAssertTrue(app.buttons["board-square-5e"].label.contains("角"))
+  }
+}

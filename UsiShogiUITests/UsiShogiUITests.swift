@@ -1,5 +1,10 @@
-import UIKit
 import XCTest
+
+#if canImport(UIKit)
+  import UIKit
+#else
+  import AppKit
+#endif
 
 final class UsiShogiUITests: XCTestCase {
   @MainActor
@@ -150,9 +155,9 @@ final class UsiShogiUITests: XCTestCase {
   @MainActor
   func testPasteButtonFillsPositionInput() {
     let pasted = "lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL b - 1"
-    let previousPasteboard = UIPasteboard.general.string
-    defer { UIPasteboard.general.string = previousPasteboard }
-    UIPasteboard.general.string = pasted
+    let previousPasteboard = pasteboardString
+    defer { pasteboardString = previousPasteboard }
+    pasteboardString = pasted
     let app = XCUIApplication()
     app.launch()
 
@@ -218,5 +223,24 @@ final class UsiShogiUITests: XCTestCase {
     let expectation = XCTNSPredicateExpectation(
       predicate: NSPredicate(format: "value == %@", value), object: element)
     XCTAssertEqual(XCTWaiter.wait(for: [expectation], timeout: 2), .completed)
+  }
+}
+
+/// simless runs this target as a macOS test runner, so the general pasteboard is AppKit's there.
+private var pasteboardString: String? {
+  get {
+    #if canImport(UIKit)
+      UIPasteboard.general.string
+    #else
+      NSPasteboard.general.string(forType: .string)
+    #endif
+  }
+  set {
+    #if canImport(UIKit)
+      UIPasteboard.general.string = newValue
+    #else
+      NSPasteboard.general.clearContents()
+      if let newValue { NSPasteboard.general.setString(newValue, forType: .string) }
+    #endif
   }
 }

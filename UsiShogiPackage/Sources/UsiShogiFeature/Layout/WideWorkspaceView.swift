@@ -31,6 +31,7 @@ struct WideWorkspaceView: View {
       .frame(width: 310)
     }
     .padding(8)
+    .accessibilityElement(children: .contain)
     .accessibilityIdentifier("wide-workspace")
   }
 }

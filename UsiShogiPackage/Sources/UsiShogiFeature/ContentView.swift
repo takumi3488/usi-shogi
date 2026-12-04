@@ -33,6 +33,7 @@ public struct ContentView: View {
           }
           .padding(12)
           .navigationTitle("将棋")
+          .accessibilityElement(children: .contain)
           .accessibilityIdentifier("board-column")
         } detail: {
           RecordInspectorView(model: model, exportCSA: beginCSAExport)
