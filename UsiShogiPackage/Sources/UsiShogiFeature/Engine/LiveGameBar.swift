@@ -42,7 +42,20 @@ struct LiveGameBar: View {
               .accessibilityIdentifier("return-to-game")
           }
         }
-        if !controller.statusMessage.isEmpty {
+        if controller.status == .starting {
+          HStack(spacing: 6) {
+            ProgressView().controlSize(.small).accessibilityHidden(true)
+            Text("エンジンの準備中")
+          }
+        } else if controller.status == .playing,
+          game.player(game.sideToMove) == .engine
+        {
+          HStack(spacing: 6) {
+            ProgressView().controlSize(.small).accessibilityHidden(true)
+            Text("エンジン思考中")
+          }
+        }
+        if controller.status != .starting, !controller.statusMessage.isEmpty {
           Text(controller.statusMessage).foregroundStyle(.secondary)
         }
         if let confirmation {
@@ -65,6 +78,9 @@ struct LiveGameBar: View {
       .font(.caption)
       .accessibilityElement(children: .contain)
       .accessibilityIdentifier("live-game-bar")
+      .onChange(of: model.isGameInputBlocked) { _, blocked in
+        if !blocked { model.clearInputBlockingNotice() }
+      }
     }
   }
 

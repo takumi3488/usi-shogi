@@ -195,7 +195,9 @@ struct BoardView: View {
               let count = hand.count(of: kind)
               let selected = isSelectedHandPiece(kind)
               Button {
-                if color == model.currentPosition.sideToMove { model.selectHandPiece(kind) }
+                if color == model.currentPosition.sideToMove || model.isGameInputBlocked {
+                  model.selectHandPiece(kind)
+                }
               } label: {
                 Text(pieceSymbol(kind))
                   .font(.system(size: 20, weight: .medium, design: .serif))
@@ -218,7 +220,7 @@ struct BoardView: View {
                       lineWidth: selected ? 2 : 1))
               }
               .buttonStyle(.plain)
-              .disabled(color != model.currentPosition.sideToMove)
+              .disabled(color != model.currentPosition.sideToMove && !model.isGameInputBlocked)
               .accessibilityLabel(
                 "\(color == .sente ? "先手" : "後手")の持駒、\(pieceName(kind))、\(count)枚\(selected ? "、選択中" : "")"
               )

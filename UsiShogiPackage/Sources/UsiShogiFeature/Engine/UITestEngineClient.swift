@@ -13,14 +13,37 @@
 
     nonisolated let events: AsyncStream<EngineClientEvent>
     private let continuation: AsyncStream<EngineClientEvent>.Continuation
+    private let readyDelay: Duration
+    private let thinkDelay: Duration
+    private var readyTask: Task<Void, Never>?
+    private var searchTask: Task<Void, Never>?
     private var multiPV = 1
     private var activeSearch: (id: String, position: Position)?
 
-    init() {
+    init(arguments: [String] = ProcessInfo.processInfo.arguments) {
       (events, continuation) = AsyncStream.makeStream()
+      readyDelay = Self.delay(
+        for: "--ui-test-fake-engine-ready-ms", defaultMilliseconds: 0, in: arguments)
+      thinkDelay = Self.delay(
+        for: "--ui-test-fake-engine-think-ms", defaultMilliseconds: 300, in: arguments)
     }
 
-    func prepare() async { emitReady() }
+    func prepare() async {
+      guard readyDelay > .zero else {
+        emitReady()
+        return
+      }
+      readyTask?.cancel()
+      readyTask = Task {
+        do {
+          try await Task.sleep(for: readyDelay)
+        } catch {
+          return
+        }
+        guard !Task.isCancelled else { return }
+        emitReady()
+      }
+    }
 
     func setOptions(_ values: [String: String]) async {
       if let value = values["MultiPV"].flatMap(Int.init) { multiPV = value }
@@ -47,9 +70,16 @@
                 nodes: 1000, principalVariation: [move.usi])))
         }
       case .normal:
-        try? await Task.sleep(for: .milliseconds(300))
-        guard activeSearch?.id == search.searchID else { return }
-        finish(search.searchID, stopped: false)
+        searchTask?.cancel()
+        searchTask = Task {
+          do {
+            try await Task.sleep(for: thinkDelay)
+          } catch {
+            return
+          }
+          guard activeSearch?.id == search.searchID else { return }
+          finish(search.searchID, stopped: false)
+        }
       case .ponder:
         break
       }
@@ -64,11 +94,17 @@
     func gameover(_ result: USIGameover) async {}
 
     func quit() async {
+      readyTask?.cancel()
+      readyTask = nil
+      searchTask?.cancel()
+      searchTask = nil
       activeSearch = nil
       continuation.finish()
     }
 
     private func finish(_ searchID: String, stopped: Bool) {
+      searchTask?.cancel()
+      searchTask = nil
       let move = activeSearch?.position.legalMoves().first
       activeSearch = nil
       continuation.yield(
@@ -85,6 +121,15 @@
             USIOption(name: "MultiPV", type: .spin, defaultValue: "1", minimum: 1, maximum: 5),
             USIOption(name: "USI_Ponder", type: .check, defaultValue: "false"),
           ]))
+    }
+    private static func delay(
+      for argument: String, defaultMilliseconds: Int, in arguments: [String]
+    ) -> Duration {
+      guard let index = arguments.firstIndex(of: argument),
+        arguments.indices.contains(index + 1),
+        let milliseconds = Int(arguments[index + 1])
+      else { return .milliseconds(defaultMilliseconds) }
+      return .milliseconds(max(0, milliseconds))
     }
 
     private static func position(for search: EngineSearch) -> Position? {

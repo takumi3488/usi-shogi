@@ -172,6 +172,27 @@ public final class ShogiSessionModel {
 
   public var currentPosition: Position { record[currentNodeID].position }
 
+  private static let preparingNotice = "エンジンの準備ができるまでお待ちください"
+  private static let engineTurnNotice = "エンジンの手番です"
+
+  private var gameInputBlockingMessage: String? {
+    guard activeRecordID == liveRecordID, let controller = gameController else { return nil }
+    if controller.status == .starting { return Self.preparingNotice }
+    guard controller.status == .playing, let game = controller.game,
+      game.player(game.sideToMove) == .engine
+    else { return nil }
+    return Self.engineTurnNotice
+  }
+
+  var isGameInputBlocked: Bool { gameInputBlockingMessage != nil }
+
+  /// Drops a "please wait" notice once the human may move again, so it does not linger.
+  func clearInputBlockingNotice() {
+    guard let statusText, [Self.preparingNotice, Self.engineTurnNotice].contains(statusText)
+    else { return }
+    self.statusText = nil
+  }
+
   public var lastMoveSquares: Set<Square> {
     guard let move = record[currentNodeID].move else { return [] }
     if case .move(let move) = move {
@@ -293,6 +314,10 @@ public final class ShogiSessionModel {
       addAnnotation(.init(kind: .square, from: square.usi))
       return
     }
+    if let message = gameInputBlockingMessage {
+      statusText = message
+      return
+    }
     if pendingPromotion != nil {
       pendingPromotion = nil
       selection = nil
@@ -315,6 +340,10 @@ public final class ShogiSessionModel {
   }
 
   public func selectHandPiece(_ kind: PieceKind) {
+    if let message = gameInputBlockingMessage {
+      statusText = message
+      return
+    }
     guard kind.isHandPiece else { return }
     guard currentPosition.hand(for: currentPosition.sideToMove).count(of: kind) > 0 else {
       statusText = moveErrorText(.noPieceInHand)
@@ -511,10 +540,17 @@ public final class ShogiSessionModel {
       Task {
         let submission = await gameController.submitHumanMove(move, at: instant)
         guard activeRecordID == liveRecordID else { return }
-        if case .rejected(let error) = submission {
-          statusText = moveErrorText(error)
-        } else {
+        switch submission {
+        case .accepted:
           statusText = nil
+        case .rejected(let error):
+          statusText = moveErrorText(error)
+        case .notYourTurn:
+          statusText = gameInputBlockingMessage ?? "現在はあなたの手番ではありません。"
+        case .ignoredAfterEnd:
+          statusText = "対局は終了しています。"
+        case .timedOut:
+          statusText = "持ち時間が切れました。"
         }
       }
       return
