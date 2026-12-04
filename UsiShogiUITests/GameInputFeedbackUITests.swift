@@ -8,7 +8,7 @@ final class GameInputFeedbackUITests: XCTestCase {
   @MainActor
   func testEngineThinkingExplainsInputAndAllowsMoveAfterReply() {
     let app = launch(
-      arguments: ["--ui-test-fake-engine", "--ui-test-fake-engine-think-ms", "3000"])
+      arguments: ["--ui-test-fake-engine", "--ui-test-fake-engine-think-ms", "5000"])
     openAnalysis(app)
     connect(app)
     startGame(app, opponent: "エンジンが先手")
