@@ -56,7 +56,8 @@ extension XCTestCase {
     url.typeText(address)
     let token = app.secureTextFields["remote-token-field"]
     token.tap()
-    token.typeText(secret)
+    // Return closes the keyboard so the controls below stay reachable on a real iPhone.
+    token.typeText(secret + "\n")
     app.buttons["エンジン一覧を取得"].tap()
     XCTAssertTrue(
       app.buttons.containing(NSPredicate(format: "label CONTAINS %@", engine)).firstMatch
