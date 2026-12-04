@@ -371,3 +371,36 @@ private final class ManualClock: @unchecked Sendable {
 @MainActor private func settle() async {
   for _ in 0..<20 { await Task.yield() }
 }
+
+/// The game clock ticks every few milliseconds; observers of `game` (the live game bar and its
+/// 対局操作 menu) must only hear about it when something changed, or the menu is rebuilt under
+/// the user's finger and its items cannot be tapped.
+@Test @MainActor func clockTicksDoNotNotifyGameObserversUntilTimeRunsOut() async throws {
+  let clock = ManualClock()
+  let controller = GameController(now: { clock.now }, timerInterval: .milliseconds(5))
+  await controller.start(engineSide: nil, timeControl: shortTimeControl)
+  let changed = ChangeFlag()
+  withObservationTracking {
+    _ = controller.game
+  } onChange: {
+    changed.set()
+  }
+
+  try await Task.sleep(for: .milliseconds(100))
+  #expect(!changed.isSet)
+
+  clock.advance(.seconds(3))
+  for _ in 0..<200 where controller.game?.result == nil {
+    try await Task.sleep(for: .milliseconds(5))
+  }
+  #expect(changed.isSet)
+  #expect(controller.game?.result == .timeout(loser: .sente))
+}
+
+private final class ChangeFlag: @unchecked Sendable {
+  private let lock = NSLock()
+  private var value = false
+
+  var isSet: Bool { lock.withLock { value } }
+  func set() { lock.withLock { value = true } }
+}
