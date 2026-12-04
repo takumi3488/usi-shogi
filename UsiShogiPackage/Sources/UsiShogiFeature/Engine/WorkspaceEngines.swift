@@ -20,6 +20,8 @@ final class WorkspaceEngines {
   private(set) var message: String?
 
   private let tokenStore = KeychainRemoteTokenStore()
+  /// Tokens the keychain refused to store (e.g. an unsigned build); kept until the app quits.
+  private var unsavedTokens: [String: String] = [:]
   private let defaults: UserDefaults
   private static let addressKey = "remote-engine-address"
   private static let profileKey = "remote-engine-profile"
@@ -53,7 +55,14 @@ final class WorkspaceEngines {
       let token = try credential(for: address)
       let profiles = try await listEngines(baseURL: address, token: token)
       guard try endpoint() == address else { return }
-      try tokenStore.save(token, for: address.absoluteString)
+      let key = address.absoluteString
+      do {
+        try tokenStore.save(token, for: key)
+        unsavedTokens[key] = nil
+      } catch {
+        unsavedTokens[key] = token
+        message = "トークンを端末に保存できませんでした。アプリを閉じるまでは入力したトークンを使います。"
+      }
       tokenDraft = ""
       remoteProfiles = profiles
       if !profiles.contains(where: { $0.id == remoteProfileID }) {
@@ -142,6 +151,7 @@ final class WorkspaceEngines {
   private func credential(for address: URL) throws -> String {
     let draft = tokenDraft.trimmingCharacters(in: .whitespacesAndNewlines)
     if !draft.isEmpty { return draft }
+    if let token = unsavedTokens[address.absoluteString] { return token }
     guard let token = try tokenStore.token(for: address.absoluteString), !token.isEmpty else {
       throw ConfigurationError.noToken
     }
