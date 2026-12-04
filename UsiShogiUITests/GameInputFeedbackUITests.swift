@@ -14,18 +14,17 @@ final class GameInputFeedbackUITests: XCTestCase {
     startGame(app, opponent: "エンジンが先手")
     closePanel(app)
 
-    XCTAssertTrue(app.staticTexts["1手目"].waitForExistence(timeout: 12), "engine's opening move")
-    play(app, "3c", "3d")
-
     XCTAssertTrue(app.staticTexts["エンジン思考中"].waitForExistence(timeout: 2))
-    app.buttons["board-square-3g"].tap()
+    app.buttons["board-square-3c"].tap()
     XCTAssertTrue(app.staticTexts["エンジンの手番です"].waitForExistence(timeout: 2))
     captureScreenshot(app, named: "engine-thinking-input-feedback")
+    XCTAssertTrue(app.staticTexts["1手目"].waitForExistence(timeout: 12), "engine's opening move")
+    play(app, "3c", "3d")
+    XCTAssertTrue(app.staticTexts["2手目"].waitForExistence(timeout: 5), "human's first move")
     XCTAssertTrue(app.staticTexts["3手目"].waitForExistence(timeout: 12), "engine reply")
 
     play(app, "2c", "2d")
     XCTAssertTrue(app.staticTexts["4手目"].waitForExistence(timeout: 5), "human move after reply")
-
     XCTAssertTrue(app.staticTexts["5手目"].waitForExistence(timeout: 12), "engine's next move")
   }
 
@@ -39,7 +38,7 @@ final class GameInputFeedbackUITests: XCTestCase {
     openAnalysis(app)
     connect(app)
     startGame(app, opponent: "エンジンが後手")
-    closePanel(app)
+    closePanelForDelayedEngine(app)
 
     XCTAssertTrue(app.staticTexts["エンジンの準備中"].waitForExistence(timeout: 3))
     XCTAssertTrue(app.staticTexts["0手目"].exists)
@@ -65,5 +64,11 @@ final class GameInputFeedbackUITests: XCTestCase {
     attachment.name = name
     attachment.lifetime = .keepAlways
     add(attachment)
+  }
+
+  @MainActor
+  private func closePanelForDelayedEngine(_ app: XCUIApplication) {
+    let close = app.buttons["close-workspace-panel"]
+    if close.exists { close.tap() }
   }
 }
