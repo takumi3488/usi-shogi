@@ -397,6 +397,29 @@ private final class ManualClock: @unchecked Sendable {
   #expect(controller.game?.result == .timeout(loser: .sente))
 }
 
+@Test @MainActor func japaneseLineAtSpecialNodeUsesPreviousRealMove() async throws {
+  // 投了ノードは直前の局面を引き継ぐだけなので、「同」の判定は直前の実手の到達地点を使う。
+  let client = ScriptedEngineClient(
+    prepareResponse: .ready(name: "Engine", author: "", options: []))
+  let controller = AnalysisController(client: client)
+  var record = GameRecord()
+  var node = try record.append(.move(Move(usi: "7g7f")), to: GameRecord.rootID)
+  node = try record.append(.move(Move(usi: "3c3d")), to: node)
+  node = try record.append(.move(Move(usi: "8h2b+")), to: node)
+  let end = try record.append(.special(.resign), to: node)
+
+  await controller.analyze(record: record, node: end)
+  let searchID = try #require(await client.calls().searches.last?.searchID)
+  await client.send(
+    .info(
+      searchID: searchID,
+      USIInfo(multiPV: 1, score: .centipawns(50, bound: .none), principalVariation: ["3a2b"])))
+  await settle()
+
+  let candidate = try #require(controller.candidates.first)
+  #expect(controller.japaneseLine(candidate).first == "△同　銀")
+}
+
 private final class ChangeFlag: @unchecked Sendable {
   private let lock = NSLock()
   private var value = false

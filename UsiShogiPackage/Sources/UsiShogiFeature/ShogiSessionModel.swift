@@ -139,6 +139,17 @@ public final class ShogiSessionModel {
     } else if launchArguments.contains("--simless-annotation") {
       loadAnnotationFixture()
     }
+    #if DEBUG
+      if launchArguments.contains("--simless-analysis") {
+        // simless の render で検討パネルを出すフィクスチャ: 偽エンジンで即座に候補を返す。
+        let controller = AnalysisController(client: UITestEngineClient(), multiPV: 3)
+        analysisController = controller
+        analyzedRecordID = activeRecordID
+        let initialRecord = record
+        let node = currentNodeID
+        Task { await controller.analyze(record: initialRecord, node: node) }
+      }
+    #endif
   }
 
   private func loadSavedRecords() {

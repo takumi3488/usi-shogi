@@ -524,7 +524,7 @@ public struct Position: Sendable {
     return piece(at: square)
   }
 
-  private func isMovementLegal(
+  func isMovementLegal(
     from: Square, to: Square, kind: PieceKind, color: Color, after move: Move?
   ) -> Bool {
     let fileDelta = to.file - from.file
