@@ -81,35 +81,41 @@
                 nodes: 1000, principalVariation: pv)))
         }
         if refreshAnalysis {
-          // 8 秒後に MultiPV の枠を逆順で再送する。候補の入れ替わりで UI の選択が
-          // 枠ではなく手に追随することを試験するため。遅い実機のテストでも
-          // 展開の操作が再送に先行するよう、余裕を持たせる。
+          // MultiPV の枠を逆順と正順で交互に再送し続ける。候補の入れ替わりで
+          // UI の選択が枠ではなく手に追随することを試験するため。1 回きりの時刻指定だと
+          // 遅いテスト環境で展開の操作と前後が入れ替わって不安定になるので、
+          // 短い周期で繰り返し、操作の前後どちらでも必ず次の再送が来るようにする。
           let moves = Array(moves.prefix(multiPV))
           let searchID = search.searchID
           searchTask?.cancel()
           searchTask = Task {
-            do {
-              try await Task.sleep(for: .seconds(8))
-            } catch {
-              return
-            }
-            guard activeSearch?.id == searchID else { return }
-            for (index, move) in moves.reversed().enumerated() {
-              var pv = [move.usi]
-              var stepped = try? position.applying(move)
-              while pv.count < 3, let current = stepped,
-                let follow = current.legalMoves().first
-              {
-                pv.append(follow.usi)
-                stepped = try? current.applying(follow)
+            var reversedOrder = true
+            while !Task.isCancelled {
+              do {
+                try await Task.sleep(for: .seconds(2))
+              } catch {
+                return
               }
-              continuation.yield(
-                .info(
-                  searchID: searchID,
-                  USIInfo(
-                    depth: 12, multiPV: index + 1,
-                    score: .centipawns(100 - index * 30, bound: .none),
-                    nodes: 2000, principalVariation: pv)))
+              guard activeSearch?.id == searchID else { return }
+              let ordered = reversedOrder ? moves.reversed() : moves
+              for (index, move) in ordered.enumerated() {
+                var pv = [move.usi]
+                var stepped = try? position.applying(move)
+                while pv.count < 3, let current = stepped,
+                  let follow = current.legalMoves().first
+                {
+                  pv.append(follow.usi)
+                  stepped = try? current.applying(follow)
+                }
+                continuation.yield(
+                  .info(
+                    searchID: searchID,
+                    USIInfo(
+                      depth: 12, multiPV: index + 1,
+                      score: .centipawns(100 - index * 30, bound: .none),
+                      nodes: 2000, principalVariation: pv)))
+              }
+              reversedOrder.toggle()
             }
           }
         }
