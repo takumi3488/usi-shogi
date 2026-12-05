@@ -62,12 +62,21 @@
       switch search.mode {
       case .analysis:
         for (index, move) in moves.prefix(multiPV).enumerated() {
+          // A short principal variation, so tests see more than one ply per candidate.
+          var pv = [move.usi]
+          var stepped = try? position.applying(move)
+          while pv.count < 3, let current = stepped,
+            let follow = current.legalMoves().first
+          {
+            pv.append(follow.usi)
+            stepped = try? current.applying(follow)
+          }
           continuation.yield(
             .info(
               searchID: search.searchID,
               USIInfo(
                 depth: 10, multiPV: index + 1, score: .centipawns(100 - index * 30, bound: .none),
-                nodes: 1000, principalVariation: [move.usi])))
+                nodes: 1000, principalVariation: pv)))
         }
       case .normal:
         searchTask?.cancel()

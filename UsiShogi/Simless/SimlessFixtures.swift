@@ -31,6 +31,14 @@
     registry.add("Annotation") {
       ContentView(model: fixtureModel("annotation", arguments: ["--simless-annotation"]))
     }
+    registry.add("Analysis") {
+      ContentView(model: fixtureModel("analysis", arguments: ["--simless-analysis"]))
+    }
+    registry.add("AnalysisPanel") {
+      NavigationStack {
+        CandidatePanelView(model: fixtureModel("analysis-panel", arguments: ["--simless-analysis"]))
+      }
+    }
   }
 
   @MainActor

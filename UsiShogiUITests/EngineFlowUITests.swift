@@ -19,6 +19,12 @@ final class EngineFlowUITests: XCTestCase {
         app.descendants(matching: .any)["analysis-candidate-\(line)"].waitForExistence(timeout: 5),
         "candidate \(line)")
     }
+    let text = candidateText(app, 1)
+    XCTAssertTrue(text.contains("▲"), "candidates must use kifu notation, got: \(text)")
+    XCTAssertTrue(text.contains("△"), "the reading line must continue past the first move")
+    XCTAssertNil(
+      text.range(of: #"\d[a-i]\d[a-i]"#, options: .regularExpression),
+      "USI notation must not appear in candidates, got: \(text)")
   }
 
   @MainActor

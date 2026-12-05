@@ -131,6 +131,24 @@ public final class AnalysisController {
     for waiter in waiters { waiter.resume() }
   }
 
+  /// The candidate's principal variation in Japanese kifu notation, converted move by move
+  /// from the analyzed position (▲７六歩・△同　銀 style, with 右・左・上・引・寄・直).
+  public func japaneseLine(_ candidate: AnalysisCandidate) -> [String] {
+    guard let node = analyzedNode, record.nodes.indices.contains(node) else { return [] }
+    // 投了などの特殊ノードでは、直前の実手まで遡って「同」の判定に使う到達地点を取る。
+    var previousTo: Square?
+    var cursor: RecordNode.ID? = node
+    while let id = cursor {
+      if case .move(let move) = record[id].move {
+        previousTo = move.destination
+        break
+      }
+      cursor = record[id].parent
+    }
+    return MoveNotation.displayLine(
+      pv: candidate.pv, from: record[node].position, previousTo: previousTo)
+  }
+
   @discardableResult
   public func addCandidateVariation(_ candidate: AnalysisCandidate? = nil) -> RecordNode.ID? {
     guard let node = analyzedNode,

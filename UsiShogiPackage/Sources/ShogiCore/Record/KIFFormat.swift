@@ -361,35 +361,17 @@ public enum KIFFormat {
   }
 
   static func moveText(_ move: Move, before parent: RecordNode) -> String {
-    switch move {
-    case .drop(let kind, let to):
-      return square(to) + Notation.moveName(kind) + "打"
-    case .normal(let from, let to, let promote):
-      var previousTo: Square?
-      if case .move(let previous) = parent.move {
-        switch previous {
-        case .normal(_, let to, _), .drop(_, let to): previousTo = to
-        }
-      }
-      let kind = parent.position.piece(at: from)!.kind
-      var text = previousTo == to ? "同　" : square(to)
-      text += Notation.moveName(kind)
-      if promote {
-        text += "成"
-      } else if parent.position.promotionOptions(from: from, to: to) == .optional {
-        text += "不成"
-      }
-      return text + "(\(from.file)\(from.rank))"
-    }
+    var previousTo: Square?
+    if case .move(let previous) = parent.move { previousTo = previous.destination }
+    var text = MoveNotation.bodyText(
+      move, in: parent.position, previousTo: previousTo, disambiguate: false)
+    if case .normal(let from, _, _) = move { text += "(\(from.file)\(from.rank))" }
+    return text
   }
 
   /// Returns the Japanese move notation used in KIF, relative to the supplied parent node.
   public static func japaneseMoveText(_ move: Move, before parent: RecordNode) -> String {
     moveText(move, before: parent)
-  }
-
-  private static func square(_ square: Square) -> String {
-    "\(Notation.fileDigits[square.file - 1])\(Notation.rankKanji[square.rank - 1])"
   }
 
   private static func pad(_ value: Int, _ width: Int, _ fill: Character) -> String {

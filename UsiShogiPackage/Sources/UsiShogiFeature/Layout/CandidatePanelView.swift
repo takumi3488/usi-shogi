@@ -1,9 +1,15 @@
 import SwiftUI
 import USIEngine
 
-struct CandidatePanelView: View {
+public struct CandidatePanelView: View {
   let model: ShogiSessionModel
   var showsPositionTransfer = false
+
+  public init(model: ShogiSessionModel, showsPositionTransfer: Bool = false) {
+    self.model = model
+    self.showsPositionTransfer = showsPositionTransfer
+  }
+
   @FocusState private var focusedInput: WorkspaceInput?
   @State private var showSetup = false
 
@@ -12,7 +18,7 @@ struct CandidatePanelView: View {
     model.analysisController?.statusMessage ?? ""
   }
 
-  var body: some View {
+  public var body: some View {
     ScrollViewReader { proxy in
       ScrollView {
         VStack(alignment: .leading, spacing: 10) {
@@ -71,10 +77,13 @@ struct CandidatePanelView: View {
                   Spacer()
                   Text(scoreText(candidate.score)).font(.caption.monospacedDigit())
                 }
-                Text(candidate.pv.joined(separator: " "))
-                  .font(.caption.monospaced())
-                  .textSelection(.enabled)
-                  .fixedSize(horizontal: false, vertical: true)
+                Text(
+                  (model.analysisController?.japaneseLine(candidate) ?? candidate.pv)
+                    .joined(separator: " ")
+                )
+                .font(.caption.monospaced())
+                .textSelection(.enabled)
+                .fixedSize(horizontal: false, vertical: true)
                 if let depth = candidate.depth {
                   Text("深さ \(depth)").font(.caption2).foregroundStyle(.secondary)
                 }
