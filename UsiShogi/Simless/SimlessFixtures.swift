@@ -34,6 +34,9 @@
     registry.add("Analysis") {
       ContentView(model: fixtureModel("analysis", arguments: ["--simless-analysis"]))
     }
+    registry.add("LiveGame") {
+      ContentView(model: fixtureModel("live-game", arguments: ["--simless-live-game"]))
+    }
     registry.add("AnalysisPanel") {
       NavigationStack {
         CandidatePanelView(model: fixtureModel("analysis-panel", arguments: ["--simless-analysis"]))

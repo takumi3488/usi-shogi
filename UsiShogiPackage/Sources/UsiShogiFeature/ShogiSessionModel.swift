@@ -149,6 +149,10 @@ public final class ShogiSessionModel {
         let node = currentNodeID
         Task { await controller.analyze(record: initialRecord, node: node) }
       }
+      if launchArguments.contains("--simless-live-game") {
+        // simless の render で対局操作バーを出すフィクスチャ: 人間同士の対局を即座に始める。
+        Task { await self.startGame(engineSide: nil, mainMinutes: 5, byoyomiSeconds: 10) }
+      }
     #endif
   }
 

@@ -12,6 +12,9 @@ public struct CandidatePanelView: View {
 
   @FocusState private var focusedInput: WorkspaceInput?
   @State private var showSetup = false
+  /// 読み筋を展開している候補の 1 手目（USI）。候補が入れ替わっても同じ手なら展開を保ち、
+  /// 無くなれば自動的に閉じる。
+  @State private var expandedFirstMove: String?
 
   private var candidates: [AnalysisCandidate] { model.displayedCandidates }
   private var statusText: String {
@@ -35,6 +38,8 @@ public struct CandidatePanelView: View {
               .accessibilityIdentifier("start-analysis")
             } else {
               Button("検討を停止") { Task { await model.endAnalysis() } }
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
             }
           }
           if let error = model.engines.startErrorMessage {
@@ -71,25 +76,49 @@ public struct CandidatePanelView: View {
               .accessibilityIdentifier("analysis-empty-state")
           } else {
             ForEach(candidates) { candidate in
+              let line = model.analysisController?.japaneseLine(candidate) ?? candidate.pv
+              let isExpanded =
+                expandedFirstMove != nil && expandedFirstMove == candidate.pv.first
               VStack(alignment: .leading, spacing: 4) {
-                HStack {
-                  Text("候補 \(candidate.multipv)").font(.subheadline.weight(.semibold))
-                  Spacer()
-                  Text(scoreText(candidate.score)).font(.caption.monospacedDigit())
+                Button {
+                  withAnimation(.default.speed(1.5)) {
+                    expandedFirstMove = isExpanded ? nil : candidate.pv.first
+                  }
+                } label: {
+                  HStack {
+                    Text(line.first ?? candidate.pv.first ?? "—")
+                      .font(.body.weight(.semibold))
+                    Spacer()
+                    Text(scoreText(candidate.score)).font(.callout.monospacedDigit())
+                    Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
+                      .font(.caption)
+                      .foregroundStyle(.secondary)
+                      .accessibilityHidden(true)
+                  }
+                  .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                  .contentShape(Rectangle())
                 }
-                Text(
-                  (model.analysisController?.japaneseLine(candidate) ?? candidate.pv)
-                    .joined(separator: " ")
-                )
-                .font(.caption.monospaced())
-                .textSelection(.enabled)
-                .fixedSize(horizontal: false, vertical: true)
-                if let depth = candidate.depth {
-                  Text("深さ \(depth)").font(.caption2).foregroundStyle(.secondary)
-                }
-                if !candidate.pv.isEmpty {
-                  Button("変化として追加") { model.addAnalysisVariation(candidate) }
-                    .controlSize(.small)
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("analysis-candidate-toggle-\(candidate.multipv)")
+                if isExpanded {
+                  Text(line.joined(separator: " "))
+                    .font(.callout)
+                    .textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("analysis-candidate-line-\(candidate.multipv)")
+                  HStack {
+                    if let depth = candidate.depth {
+                      Text("深さ \(depth)").font(.caption).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    if !candidate.pv.isEmpty {
+                      Button("変化として追加") { model.addAnalysisVariation(candidate) }
+                        .font(.callout)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                        .accessibilityIdentifier("add-variation-\(candidate.multipv)")
+                    }
+                  }
                 }
               }
               .padding(8)

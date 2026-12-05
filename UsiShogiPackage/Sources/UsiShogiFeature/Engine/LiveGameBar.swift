@@ -25,13 +25,23 @@ struct LiveGameBar: View {
               .monospacedDigit()
             }
             if controller.status == .playing {
-              Menu("対局操作") {
+              Menu {
                 Button("投了", role: .destructive) { confirmation = .resign }
                 Button("入玉宣言") { confirmation = .declare }
                 Button("中断", role: .destructive) { confirmation = .abort }
+              } label: {
+                Text("対局操作")
+                  .font(.callout.weight(.semibold))
+                  .frame(minWidth: 88, minHeight: 44)
+                  .background(.quaternary, in: RoundedRectangle(cornerRadius: 10))
+                  .contentShape(Rectangle())
               }
+              .accessibilityIdentifier("game-actions-menu")
             } else if controller.status == .starting {
               Button("中断") { confirmation = .abort }
+                .font(.callout)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
             }
           } else if let result = game.result {
             Text(resultText(result))
@@ -39,6 +49,9 @@ struct LiveGameBar: View {
           Spacer(minLength: 0)
           if !model.isAtLivePosition {
             Button("対局へ戻る", action: model.returnToLiveGame)
+              .font(.callout)
+              .frame(minHeight: 44)
+              .contentShape(Rectangle())
               .accessibilityIdentifier("return-to-game")
           }
         }
@@ -59,8 +72,9 @@ struct LiveGameBar: View {
           Text(controller.statusMessage).foregroundStyle(.secondary)
         }
         if let confirmation {
-          HStack {
+          HStack(spacing: 10) {
             Text("\(confirmation.rawValue)しますか？")
+            Spacer(minLength: 0)
             Button("\(confirmation.rawValue)する", role: .destructive) {
               self.confirmation = nil
               Task {
@@ -71,7 +85,15 @@ struct LiveGameBar: View {
                 }
               }
             }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+            .font(.callout)
+            .accessibilityIdentifier("confirm-game-action")
             Button("取り消す") { self.confirmation = nil }
+              .buttonStyle(.bordered)
+              .controlSize(.large)
+              .font(.callout)
+              .accessibilityIdentifier("cancel-game-action")
           }
         }
       }
