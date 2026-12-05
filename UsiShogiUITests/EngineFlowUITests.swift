@@ -21,7 +21,7 @@ final class EngineFlowUITests: XCTestCase {
     }
     let text = candidateText(app, 1)
     XCTAssertTrue(text.contains("▲"), "candidates must use kifu notation, got: \(text)")
-    XCTAssertTrue(text.contains("△"), "the reading line must continue past the first move")
+    XCTAssertFalse(text.contains("△"), "the collapsed card shows only the first move")
     XCTAssertNil(
       text.range(of: #"\d[a-i]\d[a-i]"#, options: .regularExpression),
       "USI notation must not appear in candidates, got: \(text)")

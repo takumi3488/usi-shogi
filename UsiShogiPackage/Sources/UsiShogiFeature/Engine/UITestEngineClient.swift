@@ -19,6 +19,7 @@
     private var searchTask: Task<Void, Never>?
     private var multiPV = 1
     private var activeSearch: (id: String, position: Position)?
+    private let refreshAnalysis: Bool
 
     init(arguments: [String] = ProcessInfo.processInfo.arguments) {
       (events, continuation) = AsyncStream.makeStream()
@@ -26,6 +27,7 @@
         for: "--ui-test-fake-engine-ready-ms", defaultMilliseconds: 0, in: arguments)
       thinkDelay = Self.delay(
         for: "--ui-test-fake-engine-think-ms", defaultMilliseconds: 300, in: arguments)
+      refreshAnalysis = arguments.contains("--ui-test-fake-engine-refresh")
     }
 
     func prepare() async {
@@ -77,6 +79,39 @@
               USIInfo(
                 depth: 10, multiPV: index + 1, score: .centipawns(100 - index * 30, bound: .none),
                 nodes: 1000, principalVariation: pv)))
+        }
+        if refreshAnalysis {
+          // 8 秒後に MultiPV の枠を逆順で再送する。候補の入れ替わりで UI の選択が
+          // 枠ではなく手に追随することを試験するため。遅い実機のテストでも
+          // 展開の操作が再送に先行するよう、余裕を持たせる。
+          let moves = Array(moves.prefix(multiPV))
+          let searchID = search.searchID
+          searchTask?.cancel()
+          searchTask = Task {
+            do {
+              try await Task.sleep(for: .seconds(8))
+            } catch {
+              return
+            }
+            guard activeSearch?.id == searchID else { return }
+            for (index, move) in moves.reversed().enumerated() {
+              var pv = [move.usi]
+              var stepped = try? position.applying(move)
+              while pv.count < 3, let current = stepped,
+                let follow = current.legalMoves().first
+              {
+                pv.append(follow.usi)
+                stepped = try? current.applying(follow)
+              }
+              continuation.yield(
+                .info(
+                  searchID: searchID,
+                  USIInfo(
+                    depth: 12, multiPV: index + 1,
+                    score: .centipawns(100 - index * 30, bound: .none),
+                    nodes: 2000, principalVariation: pv)))
+            }
+          }
         }
       case .normal:
         searchTask?.cancel()
