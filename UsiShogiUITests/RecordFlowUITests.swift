@@ -42,6 +42,31 @@ final class RecordFlowUITests: XCTestCase {
   }
 
   @MainActor
+  func testRemoteEngineErrorDoesNotBlockOpeningAndReplayingRecord() {
+    // 自宅 API につながらない（接続拒否）状態でも、棋譜を開いて再生できる。
+    let app = launch(arguments: [])
+    openAnalysis(app)
+    revealSetup(app)
+    let url = app.textFields["remote-url-field"]
+    url.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5)).tap()
+    if let current = url.value as? String, !current.isEmpty, current != url.placeholderValue {
+      url.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count))
+    }
+    url.typeText("https://localhost:1\n")
+    app.buttons["エンジン一覧を取得"].tap()
+    XCTAssertTrue(
+      app.staticTexts["engine-connection-message"].waitForExistence(timeout: 15),
+      "the connection failure is shown")
+
+    closePanel(app)
+    app.buttons["action-more"].tap()
+    app.buttons["サンプル"].tap()
+    XCTAssertTrue(app.staticTexts["5手目"].waitForExistence(timeout: 5))
+    app.buttons["action-back"].tap()
+    XCTAssertTrue(app.staticTexts["4手目"].waitForExistence(timeout: 5))
+  }
+
+  @MainActor
   func testReviewingEarlierMoveDuringGameAndReturning() {
     let app = launch()
     openAnalysis(app)
