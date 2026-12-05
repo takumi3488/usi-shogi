@@ -169,7 +169,10 @@ final class UsiShogiUITests: XCTestCase {
     XCTAssertTrue(paste.waitForExistence(timeout: 5))
     XCTAssertTrue(paste.isHittable)
     paste.tap()
-    XCTAssertEqual(field.value as? String, pasted)
+    // 貼り付けは非同期なので、反映を待ってから確かめる。
+    let expectation = XCTNSPredicateExpectation(
+      predicate: NSPredicate(format: "value == %@", pasted), object: field)
+    XCTAssertEqual(XCTWaiter.wait(for: [expectation], timeout: 5), .completed)
   }
 
   @MainActor
