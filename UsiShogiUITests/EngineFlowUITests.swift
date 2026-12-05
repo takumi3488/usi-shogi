@@ -116,4 +116,42 @@ final class EngineFlowUITests: XCTestCase {
     XCTAssertTrue(app.staticTexts["5手目"].waitForExistence(timeout: 5))
     XCTAssertTrue(app.buttons["board-square-5e"].label.contains("角"))
   }
+
+  @MainActor
+  func testIPadLandscapeShowsBoardMovesAndCandidatesTogether() throws {
+    // 候補を即座に出すフィクスチャ。回転を先に済ませてから起動し、回転途中の描画を避ける。
+    XCUIDevice.shared.orientation = .landscapeLeft
+    let app = XCUIApplication()
+    app.launchArguments = ["--ui-test-fake-engine", "--simless-analysis"]
+    app.launch()
+    defer { XCUIDevice.shared.orientation = .portrait }
+
+    // 横置きで広さが足りる端末（iPad）だけ。狭い端末では検討欄はシート方式なので skip。
+    let inlineAnalysis = app.scrollViews["analysis-panel"]
+    guard inlineAnalysis.waitForExistence(timeout: 5) else {
+      throw XCTSkip("narrow layout: analysis panel is a sheet, not inline")
+    }
+
+    // 手順に手が入るよう 2 手指す。候補は局面に追随する。
+    play(app, "7g", "7f")
+    play(app, "3c", "3d")
+
+    // 盤・手順・候補が同時に見える（シートを開かずに全部存在し、実際にヒットできる）。
+    XCTAssertTrue(
+      app.descendants(matching: .any)["analysis-candidate-1"].waitForExistence(timeout: 10),
+      "candidates visible inline")
+    let boardSquare = app.buttons["board-square-5i"]
+    let candidateToggle = app.buttons["analysis-candidate-toggle-1"]
+    let firstNode = app.buttons["record-node-1"]
+    XCTAssertTrue(boardSquare.isHittable, "board visible")
+    XCTAssertTrue(candidateToggle.isHittable, "candidates visible")
+    XCTAssertTrue(firstNode.isHittable, "move list visible")
+    // 候補と手順は盤の右の欄に並ぶ（盤と重ならない）。
+    XCTAssertGreaterThan(
+      candidateToggle.frame.minX, boardSquare.frame.minX,
+      "candidates are beside the board, not under it")
+    XCTAssertEqual(candidateToggle.frame.minX, firstNode.frame.minX, accuracy: 40)
+
+    XCUIDevice.shared.orientation = .portrait
+  }
 }

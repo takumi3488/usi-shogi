@@ -52,18 +52,29 @@ final class CandidateExpandUITests: XCTestCase {
     XCTAssertTrue(
       app.descendants(matching: .any)["analysis-candidate-1"].waitForExistence(timeout: 5))
 
-    // 最初の候補 1（▲９六歩）を展開する。
-    app.buttons["analysis-candidate-toggle-1"].tap()
-    XCTAssertTrue(app.staticTexts["analysis-candidate-line-1"].waitForExistence(timeout: 3))
+    // 偽エンジンは MultiPV の枠を 2 秒ごとに逆順と正順で交互に再送する。
+    // 候補 1 の手を読んでから展開し、その手が逆順で枠 3 に回ったときも
+    // 展開が枠ではなく手に追随して候補 3 に出ることを確かめる。
+    // 再送は繰り返し届くので、展開の操作がどのタイミングでも必ず後続の再送で検証できる。
+    let toggle = app.buttons["analysis-candidate-toggle-1"]
+    XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+    // トグルの label は「▲９六歩, 1.00」の形なので、空白とカンマで区切って手だけを取り出す。
+    let move =
+      toggle.label.components(separatedBy: .whitespaces).first?
+      .trimmingCharacters(in: CharacterSet(charactersIn: ",")) ?? ""
+    XCTAssertFalse(move.isEmpty, "toggle label carries the first move: \(toggle.label)")
+    toggle.tap()
 
-    // 偽エンジンは 1 秒後に MultiPV の枠を逆順で再送する。▲９六歩は枠 3 に移るので、
-    // 展開は枠ではなく手に追随して候補 3 に移り、候補 1 は閉じる。
+    // 逆順のあいだだけ枠 3 に来るので、存在と先頭の手を順にポーリングして確かめる。
     let line3 = app.staticTexts["analysis-candidate-line-3"]
+    let deadline = Date().addingTimeInterval(15)
+    var followed = false
+    while Date() < deadline, !followed {
+      followed = line3.exists && line3.label.hasPrefix(move)
+      if !followed { Thread.sleep(forTimeInterval: 0.5) }
+    }
     XCTAssertTrue(
-      line3.waitForExistence(timeout: 12), "expansion must follow the move to its new slot")
-    XCTAssertTrue(
-      line3.label.hasPrefix("▲９六歩"), "the same move stays expanded: \(line3.label)")
-    XCTAssertFalse(app.staticTexts["analysis-candidate-line-1"].exists)
+      followed, "expansion must follow the move \(move) to its new slot, got \(line3.label)")
   }
 
   @MainActor
