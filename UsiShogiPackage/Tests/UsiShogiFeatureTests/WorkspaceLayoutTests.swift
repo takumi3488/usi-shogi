@@ -50,6 +50,14 @@ struct WorkspaceLayoutTests {
     #expect(WorkspaceLayout.showsInlineMoveList(height: 938))
   }
 
+  // ワイド表示で手順の一覧が使える高さは 4 分の 1 までに抑え、残りを検討へ渡す。
+  @Test func moveListHeightIsCappedToLeaveRoomForAnalysis() {
+    #expect(abs(WorkspaceLayout.moveListMaxHeight(height: 750) - 187.5) < 0.5)
+    #expect(abs(WorkspaceLayout.moveListMaxHeight(height: 1000) - 250) < 0.5)
+    // 上限は使える高さの半分を常に下回り、検討のほうが広い。
+    #expect(WorkspaceLayout.moveListMaxHeight(height: 938) < 938 / 2)
+  }
+
   // 狭い見開き幅では右の欄を縮めて盤を残し、広い画面では従来の 310pt。
   @Test func sideColumnShrinksOnlyOnNarrowWideScreens() {
     #expect(WorkspaceLayout.sideColumnWidth(totalWidth: 720) == 260)

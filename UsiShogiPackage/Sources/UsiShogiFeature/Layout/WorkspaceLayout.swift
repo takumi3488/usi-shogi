@@ -20,4 +20,10 @@ enum WorkspaceLayout {
   static func showsInlineMoveList(height: Double) -> Bool {
     height >= 700
   }
+
+  /// 並べて出す手順の一覧の高さの上限。使える高さの 4 分の 1 までに抑え、
+  /// 残りを検討(候補・評価値・読み筋)へ渡す。手順は一覧の中をスクロールして全部見られる。
+  static func moveListMaxHeight(height: Double) -> Double {
+    height * 0.25
+  }
 }
