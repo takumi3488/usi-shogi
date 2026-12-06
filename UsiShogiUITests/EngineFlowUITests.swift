@@ -142,16 +142,53 @@ final class EngineFlowUITests: XCTestCase {
       "candidates visible inline")
     let boardSquare = app.buttons["board-square-5i"]
     let candidateToggle = app.buttons["analysis-candidate-toggle-1"]
-    let firstNode = app.buttons["record-node-1"]
     XCTAssertTrue(boardSquare.isHittable, "board visible")
     XCTAssertTrue(candidateToggle.isHittable, "candidates visible")
-    XCTAssertTrue(firstNode.isHittable, "move list visible")
-    // 候補と手順は盤の右の欄に並ぶ（盤と重ならない）。
+    // 候補は盤の右の欄に並ぶ（盤と重ならない）。
     XCTAssertGreaterThan(
       candidateToggle.frame.minX, boardSquare.frame.minX,
       "candidates are beside the board, not under it")
-    XCTAssertEqual(candidateToggle.frame.minX, firstNode.frame.minX, accuracy: 40)
+    // 高さが足りる画面では手順も同じ欄に並ぶ。低い画面では「手順」ボタンに畳まれる。
+    if !app.buttons["workspace-panel-steps"].exists {
+      let firstNode = app.buttons["record-node-1"]
+      XCTAssertTrue(firstNode.isHittable, "move list visible")
+      XCTAssertEqual(candidateToggle.frame.minX, firstNode.frame.minX, accuracy: 40)
+    }
 
     XCUIDevice.shared.orientation = .portrait
+  }
+
+  @MainActor
+  func testWideLayoutShowsSelectedLineBesideBoard() throws {
+    // 横置きで盤と検討を並べる画面（iPad mini の横置き 1133×744 など、Duo の見開きに近い大きさ）で、
+    // 候補を選ぶと読み筋が盤・評価値と同じ画面に出て、別の候補で切り替わる。
+    XCUIDevice.shared.orientation = .landscapeLeft
+    let app = XCUIApplication()
+    app.launchArguments = ["--ui-test-fake-engine", "--simless-analysis"]
+    app.launch()
+    defer { XCUIDevice.shared.orientation = .portrait }
+
+    guard app.scrollViews["analysis-panel"].waitForExistence(timeout: 5) else {
+      throw XCTSkip("narrow layout: analysis panel is a sheet, not inline")
+    }
+    let first = app.buttons["analysis-candidate-toggle-1"]
+    XCTAssertTrue(first.waitForExistence(timeout: 10))
+    // スクロールせずに最初の候補が画面内にある（tap の自動スクロールに頼らない）。
+    let screen = app.windows.firstMatch.frame
+    XCTAssertTrue(
+      screen.contains(first.frame), "first candidate on screen without scrolling: \(first.frame)")
+    first.tap()
+    let firstLine = app.staticTexts["analysis-candidate-line-1"]
+    XCTAssertTrue(firstLine.waitForExistence(timeout: 5))
+    XCTAssertTrue(firstLine.isHittable, "selected line visible")
+    XCTAssertTrue(app.buttons["board-square-5i"].isHittable, "board visible with the line")
+    XCTAssertTrue(first.label.contains("."), "score shown with the candidate: \(first.label)")
+
+    let second = app.buttons["analysis-candidate-toggle-2"]
+    XCTAssertTrue(second.isHittable, "next candidate still on screen")
+    second.tap()
+    XCTAssertTrue(app.staticTexts["analysis-candidate-line-2"].waitForExistence(timeout: 5))
+    XCTAssertFalse(firstLine.exists, "switching closes the previous line")
+    XCTAssertFalse(app.buttons["close-workspace-panel"].exists, "no sheet covers the board")
   }
 }
