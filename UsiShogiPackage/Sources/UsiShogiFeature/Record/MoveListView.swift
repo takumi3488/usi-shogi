@@ -6,35 +6,23 @@ struct MoveListView: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 8) {
-      HStack {
-        Text("手順").font(.headline)
-        Spacer()
-        Button {
-          model.goToLatestMove()
-        } label: {
-          Text("最新手へ").frame(minHeight: 44).contentShape(Rectangle())
+      // 幅が足りれば見出し・前へ・次へ・最新手へを1行にまとめ、手順の一覧と検討に高さを残す。
+      ViewThatFits(in: .horizontal) {
+        HStack(spacing: 8) {
+          title
+          stepButtons
+          Spacer(minLength: 0)
+          latestButton
         }
-        .accessibilityIdentifier("go-to-latest")
+        VStack(alignment: .leading, spacing: 8) {
+          HStack {
+            title
+            Spacer()
+            latestButton
+          }
+          stepButtons
+        }
       }
-      HStack(spacing: 10) {
-        Button {
-          model.stepBackward()
-        } label: {
-          Label("前へ", systemImage: "chevron.left")
-            .frame(minHeight: 44).contentShape(Rectangle())
-        }
-        .disabled(model.record[model.currentNodeID].parent == nil)
-        .accessibilityIdentifier("step-back")
-        Button {
-          model.stepForward()
-        } label: {
-          Label("次へ", systemImage: "chevron.right")
-            .frame(minHeight: 44).contentShape(Rectangle())
-        }
-        .disabled(model.record[model.currentNodeID].children.isEmpty)
-        .accessibilityIdentifier("step-forward")
-      }
-      .buttonStyle(.bordered)
 
       ScrollViewReader { proxy in
         List {
@@ -116,6 +104,42 @@ struct MoveListView: View {
     }
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("move-list-panel")
+  }
+
+  private var title: some View {
+    Text("手順").font(.headline)
+  }
+
+  private var latestButton: some View {
+    Button {
+      model.goToLatestMove()
+    } label: {
+      Text("最新手へ").frame(minHeight: 44).contentShape(Rectangle())
+    }
+    .accessibilityIdentifier("go-to-latest")
+  }
+
+  private var stepButtons: some View {
+    HStack(spacing: 8) {
+      Button {
+        model.stepBackward()
+      } label: {
+        Label("前へ", systemImage: "chevron.left")
+          .frame(minHeight: 44).contentShape(Rectangle())
+      }
+      .disabled(model.record[model.currentNodeID].parent == nil)
+      .accessibilityIdentifier("step-back")
+      Button {
+        model.stepForward()
+      } label: {
+        Label("次へ", systemImage: "chevron.right")
+          .frame(minHeight: 44).contentShape(Rectangle())
+      }
+      .disabled(model.record[model.currentNodeID].children.isEmpty)
+      .accessibilityIdentifier("step-forward")
+    }
+    .buttonStyle(.bordered)
+    .fixedSize()
   }
 
   private var flattenedNodeIDs: [Int] {

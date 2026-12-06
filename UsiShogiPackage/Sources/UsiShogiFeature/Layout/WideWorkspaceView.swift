@@ -9,13 +9,16 @@ struct WideWorkspaceView: View {
     GeometryReader { geometry in
       content(
         sideWidth: WorkspaceLayout.sideColumnWidth(totalWidth: geometry.size.width),
-        showsMoveList: WorkspaceLayout.showsInlineMoveList(height: geometry.size.height))
+        showsMoveList: WorkspaceLayout.showsInlineMoveList(height: geometry.size.height),
+        moveListMaxHeight: WorkspaceLayout.moveListMaxHeight(height: geometry.size.height))
     }
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("wide-workspace")
   }
 
-  private func content(sideWidth: CGFloat, showsMoveList: Bool) -> some View {
+  private func content(sideWidth: CGFloat, showsMoveList: Bool, moveListMaxHeight: CGFloat)
+    -> some View
+  {
     HStack(spacing: 10) {
       BoardView(model: model, handsBesideBoard: true)
       Divider()
@@ -33,6 +36,7 @@ struct WideWorkspaceView: View {
         Divider()
         if showsMoveList {
           MoveListView(model: model)
+            .frame(maxHeight: moveListMaxHeight)
           Divider()
         }
         CandidatePanelView(model: model, showsPositionTransfer: true)

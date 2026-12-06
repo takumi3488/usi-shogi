@@ -191,4 +191,50 @@ final class EngineFlowUITests: XCTestCase {
     XCTAssertFalse(firstLine.exists, "switching closes the previous line")
     XCTAssertFalse(app.buttons["close-workspace-panel"].exists, "no sheet covers the board")
   }
+
+  @MainActor
+  func testWideLayoutGivesAnalysisMoreHeightThanMoveList() throws {
+    // 手順を並べるワイド表示（iPad の横置きなど）で、手順の欄は高さを抑え、
+    // 検討（候補・評価値・読み筋）のほうが広く使える（e5615「手順欄大きすぎる」）。
+    XCUIDevice.shared.orientation = .landscapeLeft
+    let app = XCUIApplication()
+    app.launchArguments = ["--ui-test-fake-engine", "--simless-analysis"]
+    app.launch()
+    defer { XCUIDevice.shared.orientation = .portrait }
+
+    guard app.scrollViews["analysis-panel"].waitForExistence(timeout: 5) else {
+      throw XCTSkip("narrow layout: analysis panel is a sheet, not inline")
+    }
+    let latest = app.buttons["go-to-latest"]
+    guard latest.waitForExistence(timeout: 5) else {
+      throw XCTSkip("short wide screen: move list folded into the steps panel")
+    }
+    let status = app.staticTexts["analysis-status"]
+    XCTAssertTrue(app.buttons["analysis-candidate-toggle-1"].waitForExistence(timeout: 10))
+    let bottom = app.windows.firstMatch.frame.maxY
+    let moveListHeight = status.frame.minY - latest.frame.minY
+    let analysisHeight = bottom - status.frame.minY
+    XCTAssertGreaterThan(
+      analysisHeight, moveListHeight,
+      "analysis \(analysisHeight)pt should exceed move list \(moveListHeight)pt")
+
+    // 手順の操作は変わらず使える: 一手指すと一覧に載り、前へ・次へで行き来できる。
+    play(app, "7g", "7f")
+    let firstNode = app.buttons["record-node-1"]
+    XCTAssertTrue(firstNode.waitForExistence(timeout: 5))
+    XCTAssertTrue(firstNode.isHittable, "move row visible in the compact list")
+    app.buttons["step-back"].tap()
+    XCTAssertTrue(app.buttons["step-forward"].isEnabled, "stepped back to the start")
+    app.buttons["step-forward"].tap()
+    XCTAssertFalse(app.buttons["step-forward"].isEnabled, "back at the latest move")
+
+    // 候補の選択と切り替えも同じ画面で成立する。
+    let first = app.buttons["analysis-candidate-toggle-1"]
+    XCTAssertTrue(first.waitForExistence(timeout: 10))
+    first.tap()
+    XCTAssertTrue(app.staticTexts["analysis-candidate-line-1"].waitForExistence(timeout: 5))
+    app.buttons["analysis-candidate-toggle-2"].tap()
+    XCTAssertTrue(app.staticTexts["analysis-candidate-line-2"].waitForExistence(timeout: 5))
+    XCTAssertFalse(app.buttons["close-workspace-panel"].exists, "no sheet covers the board")
+  }
 }
