@@ -6,6 +6,16 @@ struct WideWorkspaceView: View {
   let exportCSA: () -> Void
 
   var body: some View {
+    GeometryReader { geometry in
+      content(
+        sideWidth: WorkspaceLayout.sideColumnWidth(totalWidth: geometry.size.width),
+        showsMoveList: WorkspaceLayout.showsInlineMoveList(height: geometry.size.height))
+    }
+    .accessibilityElement(children: .contain)
+    .accessibilityIdentifier("wide-workspace")
+  }
+
+  private func content(sideWidth: CGFloat, showsMoveList: Bool) -> some View {
     HStack(spacing: 10) {
       BoardView(model: model, handsBesideBoard: true)
       Divider()
@@ -16,32 +26,30 @@ struct WideWorkspaceView: View {
         WorkspaceActionBar(model: model, compact: true, exportCSA: exportCSA)
         BoardWorkspaceControls(model: model)
         HStack(spacing: 8) {
-          Button {
-            presentedPanel = .game
-          } label: {
-            Label(WorkspacePanel.game.title, systemImage: "play.circle")
-              .frame(maxWidth: .infinity, minHeight: 44)
-              .contentShape(Rectangle())
-          }
-          .accessibilityIdentifier("workspace-panel-game")
-          Button {
-            presentedPanel = .shelf
-          } label: {
-            Label(WorkspacePanel.shelf.title, systemImage: "books.vertical")
-              .frame(maxWidth: .infinity, minHeight: 44)
-              .contentShape(Rectangle())
-          }
-          .accessibilityIdentifier("workspace-panel-shelf")
+          if !showsMoveList { panelButton(.steps, systemImage: "list.number") }
+          panelButton(.game, systemImage: "play.circle")
+          panelButton(.shelf, systemImage: "books.vertical")
         }
         Divider()
-        MoveListView(model: model)
-        Divider()
+        if showsMoveList {
+          MoveListView(model: model)
+          Divider()
+        }
         CandidatePanelView(model: model, showsPositionTransfer: true)
       }
-      .frame(width: 310)
+      .frame(width: sideWidth)
     }
     .padding(8)
-    .accessibilityElement(children: .contain)
-    .accessibilityIdentifier("wide-workspace")
+  }
+
+  private func panelButton(_ panel: WorkspacePanel, systemImage: String) -> some View {
+    Button {
+      presentedPanel = panel
+    } label: {
+      Label(panel.title, systemImage: systemImage)
+        .frame(maxWidth: .infinity, minHeight: 44)
+        .contentShape(Rectangle())
+    }
+    .accessibilityIdentifier("workspace-panel-\(panel.rawValue)")
   }
 }

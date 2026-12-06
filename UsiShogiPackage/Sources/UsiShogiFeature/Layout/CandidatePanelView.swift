@@ -48,21 +48,8 @@ public struct CandidatePanelView: View {
               .foregroundStyle(.red)
               .accessibilityIdentifier("start-error")
           }
-          Label {
-            if let engineName = model.engines.selectedEngineName {
-              Text("選択中のエンジン: \(engineName)")
-            } else {
-              Text("未接続 — 接続設定を開いてエンジン一覧を取得してください。")
-            }
-          } icon: {
-            Image(systemName: model.engines.hasSelectedEngine ? "checkmark.circle" : "link")
-          }
-          .font(.subheadline)
-          .foregroundStyle(.secondary)
-          .accessibilityIdentifier("analysis-connection-status")
-          DisclosureGroup("接続設定", isExpanded: $showSetup) {
-            EngineConnectionSection(engines: model.engines, focusedInput: $focusedInput)
-          }
+          // 候補が出ている間は候補を先に出し、接続の情報は後ろに回す(低い画面でも盤と候補を同時に見せる)。
+          if candidates.isEmpty { connectionSection }
           Text(
             statusText.isEmpty
               ? (candidates.isEmpty ? "検討していません" : "検討中") : statusText
@@ -128,6 +115,7 @@ public struct CandidatePanelView: View {
               .accessibilityIdentifier("analysis-candidate-\(candidate.multipv)")
             }
           }
+          if !candidates.isEmpty { connectionSection }
           if showsPositionTransfer {
             PositionTransferView(model: model, focusedInput: $focusedInput)
               .id(WorkspaceInput.positionImport)
@@ -147,6 +135,24 @@ public struct CandidatePanelView: View {
       .onChange(of: model.engines.hasSelectedEngine) { _, isSelected in
         if !isSelected { showSetup = true }
       }
+    }
+  }
+
+  @ViewBuilder private var connectionSection: some View {
+    Label {
+      if let engineName = model.engines.selectedEngineName {
+        Text("選択中のエンジン: \(engineName)")
+      } else {
+        Text("未接続 — 接続設定を開いてエンジン一覧を取得してください。")
+      }
+    } icon: {
+      Image(systemName: model.engines.hasSelectedEngine ? "checkmark.circle" : "link")
+    }
+    .font(.subheadline)
+    .foregroundStyle(.secondary)
+    .accessibilityIdentifier("analysis-connection-status")
+    DisclosureGroup("接続設定", isExpanded: $showSetup) {
+      EngineConnectionSection(engines: model.engines, focusedInput: $focusedInput)
     }
   }
 
