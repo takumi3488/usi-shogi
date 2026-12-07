@@ -118,7 +118,7 @@ extension XCTestCase {
     XCTAssertTrue(element.isHittable, "\(element) is not reachable")
   }
 
-  /// The texts inside one candidate row (rank, score, principal variation, depth).
+  /// The texts inside one candidate row (first move, evaluation, principal variation, depth).
   @MainActor
   func candidateText(_ app: XCUIApplication, _ line: Int) -> String {
     app.descendants(matching: .any)["analysis-candidate-\(line)"].staticTexts
