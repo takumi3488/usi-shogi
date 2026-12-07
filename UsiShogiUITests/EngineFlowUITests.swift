@@ -182,7 +182,9 @@ final class EngineFlowUITests: XCTestCase {
     XCTAssertTrue(firstLine.waitForExistence(timeout: 5))
     XCTAssertTrue(firstLine.isHittable, "selected line visible")
     XCTAssertTrue(app.buttons["board-square-5i"].isHittable, "board visible with the line")
-    XCTAssertTrue(first.label.contains("."), "score shown with the candidate: \(first.label)")
+    XCTAssertTrue(
+      first.label.contains("評価 +100 cp・先手有利"),
+      "score shown with the candidate: \(first.label)")
 
     let second = app.buttons["analysis-candidate-toggle-2"]
     XCTAssertTrue(second.isHittable, "next candidate still on screen")

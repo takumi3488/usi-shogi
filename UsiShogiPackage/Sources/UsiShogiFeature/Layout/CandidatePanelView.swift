@@ -72,21 +72,27 @@ public struct CandidatePanelView: View {
                     expandedFirstMove = isExpanded ? nil : candidate.pv.first
                   }
                 } label: {
-                  HStack {
-                    Text(line.first ?? candidate.pv.first ?? "—")
-                      .font(.body.weight(.semibold))
-                    Spacer()
-                    Text(scoreText(candidate.score)).font(.callout.monospacedDigit())
-                    Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
-                      .font(.caption)
-                      .foregroundStyle(.secondary)
-                      .accessibilityHidden(true)
+                  VStack(alignment: .leading, spacing: 2) {
+                    HStack {
+                      Text(line.first ?? candidate.pv.first ?? "—")
+                        .font(.body.weight(.semibold))
+                        .fixedSize(horizontal: false, vertical: true)
+                      Spacer(minLength: 8)
+                      Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .accessibilityHidden(true)
+                    }
+                    Text(AnalysisScoreText.text(for: candidate.score))
+                      .font(.callout.monospacedDigit())
+                      .fixedSize(horizontal: false, vertical: true)
                   }
                   .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                   .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("analysis-candidate-toggle-\(candidate.multipv)")
+                .accessibilityHint(isExpanded ? "読み筋を折りたたみます" : "読み筋を展開します")
                 if isExpanded {
                   Text(line.joined(separator: " "))
                     .font(.callout)
@@ -156,15 +162,4 @@ public struct CandidatePanelView: View {
     }
   }
 
-  private func scoreText(_ score: USIScore?) -> String {
-    guard let score else { return "評価なし" }
-    switch score {
-    case .centipawns(let value, let bound):
-      let prefix = bound == .lower ? "以上 " : bound == .upper ? "以下 " : ""
-      return "\(prefix)\((Double(value) / 100).formatted(.number.precision(.fractionLength(2))))"
-    case .mate(let value, let bound):
-      let prefix = bound == .lower ? "以上 " : bound == .upper ? "以下 " : ""
-      return "\(prefix)詰み \(value)"
-    }
-  }
 }

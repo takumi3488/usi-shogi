@@ -20,7 +20,10 @@ final class CandidateExpandUITests: XCTestCase {
     let toggle1 = app.buttons["analysis-candidate-toggle-1"]
     XCTAssertTrue(
       toggle1.label.contains("▲"), "collapsed card shows the first move: \(toggle1.label)")
-
+    XCTAssertTrue(
+      toggle1.label.contains("評価 +100 cp・先手有利"),
+      "collapsed card explains the integer cp score: \(toggle1.label)")
+    XCTAssertGreaterThanOrEqual(toggle1.frame.height, 44, "candidate tap target height")
     // 選ぶと読み筋が展開する。
     toggle1.tap()
     let line1 = app.staticTexts["analysis-candidate-line-1"]
@@ -58,7 +61,7 @@ final class CandidateExpandUITests: XCTestCase {
     // 再送は繰り返し届くので、展開の操作がどのタイミングでも必ず後続の再送で検証できる。
     let toggle = app.buttons["analysis-candidate-toggle-1"]
     XCTAssertTrue(toggle.waitForExistence(timeout: 5))
-    // トグルの label は「▲９六歩, 1.00」の形なので、空白とカンマで区切って手だけを取り出す。
+    // トグルの label は候補手に評価表示が続く形なので、空白とカンマで区切って手だけを取り出す。
     let move =
       toggle.label.components(separatedBy: .whitespaces).first?
       .trimmingCharacters(in: CharacterSet(charactersIn: ",")) ?? ""
