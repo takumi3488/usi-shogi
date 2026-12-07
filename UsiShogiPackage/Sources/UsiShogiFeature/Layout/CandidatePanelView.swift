@@ -51,8 +51,9 @@ public struct CandidatePanelView: View {
           // 候補が出ている間は候補を先に出し、接続の情報は後ろに回す(低い画面でも盤と候補を同時に見せる)。
           if candidates.isEmpty { connectionSection }
           Text(
-            statusText.isEmpty
-              ? (candidates.isEmpty ? "検討していません" : "検討中") : statusText
+            (statusText.isEmpty
+              ? (candidates.isEmpty ? "検討していません" : "検討中") : statusText)
+              + (candidates.isEmpty ? "" : "・評価は先手基準")
           )
           .font(.caption).foregroundStyle(.secondary)
           .accessibilityIdentifier("analysis-status")
@@ -64,6 +65,7 @@ public struct CandidatePanelView: View {
           } else {
             ForEach(candidates) { candidate in
               let line = model.analysisController?.japaneseLine(candidate) ?? candidate.pv
+              let moveText = line.first ?? candidate.pv.first ?? "—"
               let isExpanded =
                 expandedFirstMove != nil && expandedFirstMove == candidate.pv.first
               VStack(alignment: .leading, spacing: 4) {
@@ -72,26 +74,21 @@ public struct CandidatePanelView: View {
                     expandedFirstMove = isExpanded ? nil : candidate.pv.first
                   }
                 } label: {
-                  VStack(alignment: .leading, spacing: 2) {
-                    HStack {
-                      Text(line.first ?? candidate.pv.first ?? "—")
-                        .font(.body.weight(.semibold))
-                        .fixedSize(horizontal: false, vertical: true)
-                      Spacer(minLength: 8)
-                      Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .accessibilityHidden(true)
-                    }
-                    Text(AnalysisScoreText.text(for: candidate.score))
-                      .font(.callout.monospacedDigit())
-                      .fixedSize(horizontal: false, vertical: true)
+                  HStack {
+                    CandidateMoveScoreLabel(move: moveText, score: candidate.score)
+                      .layoutPriority(1)
+                    Spacer(minLength: 8)
+                    Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
+                      .font(.caption)
+                      .foregroundStyle(.secondary)
+                      .accessibilityHidden(true)
                   }
                   .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                   .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("analysis-candidate-toggle-\(candidate.multipv)")
+                .accessibilityLabel(AnalysisScoreText.label(move: moveText, score: candidate.score))
                 .accessibilityHint(isExpanded ? "読み筋を折りたたみます" : "読み筋を展開します")
                 if isExpanded {
                   Text(line.joined(separator: " "))
@@ -161,5 +158,25 @@ public struct CandidatePanelView: View {
       EngineConnectionSection(engines: model.engines, focusedInput: $focusedInput)
     }
   }
+}
 
+/// 通常の文字では候補手と評価を同じ行に並べ、収まらない大きい文字のときだけ評価を次の行へ送る。
+struct CandidateMoveScoreLabel: View {
+  let move: String
+  let score: USIScore?
+
+  var body: some View {
+    let moveText = Text(move).font(.body.weight(.semibold))
+    let scoreText = Text(AnalysisScoreText.compact(for: score)).font(.body.monospacedDigit())
+    ViewThatFits(in: .horizontal) {
+      HStack(alignment: .firstTextBaseline, spacing: 12) {
+        moveText.fixedSize()
+        scoreText.fixedSize()
+      }
+      VStack(alignment: .leading, spacing: 2) {
+        moveText.fixedSize(horizontal: false, vertical: true)
+        scoreText.fixedSize(horizontal: false, vertical: true)
+      }
+    }
+  }
 }

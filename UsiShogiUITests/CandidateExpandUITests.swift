@@ -21,8 +21,8 @@ final class CandidateExpandUITests: XCTestCase {
     XCTAssertTrue(
       toggle1.label.contains("▲"), "collapsed card shows the first move: \(toggle1.label)")
     XCTAssertTrue(
-      toggle1.label.contains("評価 +100 cp・先手有利"),
-      "collapsed card explains the integer cp score: \(toggle1.label)")
+      toggle1.label.contains("+100、先手基準の評価、プラス100cpで先手有利"),
+      "collapsed card speaks the sente-based score: \(toggle1.label)")
     XCTAssertGreaterThanOrEqual(toggle1.frame.height, 44, "candidate tap target height")
     // 選ぶと読み筋が展開する。
     toggle1.tap()
